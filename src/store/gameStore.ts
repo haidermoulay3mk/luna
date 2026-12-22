@@ -40,9 +40,10 @@ import { applyChoice, applyTimeout, cardSeconds, checkEnd, createMissionState, e
 import type { ChoiceOutcome, Difficulty, GameEvent, Mission, MissionState, ModuleId, SolReport } from '../engine/types';
 import { findCommander, lastCommander, saveProgress } from './save';
 import { hasWebGL } from '../scene/space/webgl';
-import { ROCKET_PAD } from '../scene/walk/layout';
+import { ROCKET_PAD, SPAWN } from '../scene/walk/layout';
+import { nearestOutpost } from '../scene/walk/sites';
 import { needsHop, outpostOfMission } from '../scene/walk/objective';
-import { useWalk } from './walk';
+import { useWalk, walkLive } from './walk';
 
 const rng = Math.random;
 
@@ -252,10 +253,31 @@ export const useGameStore = create<GameStore>()((set, get) => {
   };
 
   /** Starts a mission at the place the rocket is at. */
+  /** The astronaut steps out beside the hopper at the mission's site, facing the work. */
+  const stepOut = (mission: Mission) => {
+    const { pad, work } = outpostOfMission(mission);
+    const d = Math.hypot(work[0] - pad[0], work[1] - pad[1]) || 1;
+    const x = pad[0] + ((work[0] - pad[0]) / d) * 8;
+    const z = pad[1] + ((work[1] - pad[1]) / d) * 8;
+    useWalk.getState().place(worldOf(mission), x, z, Math.atan2(work[0] - x, work[1] - z));
+  };
+
+  /** No flight or hop (a replay, a demo jump): start at the mission's site, not half a kilometre away at the last one. */
+  const goToSite = (mission: Mission) => {
+    const world = worldOf(mission);
+    const saved = useWalk.getState().saved[world];
+    const at = walkLive.world === world ? walkLive : (saved ?? { x: SPAWN[0], z: SPAWN[1] });
+    const site = outpostOfMission(mission);
+    if (nearestOutpost(world, at.x, at.z).id === site.id) return;
+    if (site.id === 'base') useWalk.getState().place(world, SPAWN[0], SPAWN[1], Math.PI);
+    else stepOut(mission);
+  };
+
   const begin = (mission: Mission, result: FlightResult, flew: boolean) => {
     const { progress } = get();
     if (!progress) return;
     const world = worldOf(mission);
+    if (!flew) goToSite(mission);
     const view = trackView(progress, world);
     // Real NASA space weather changes missions that are linked to it (SPEC 4.5).
     const { summary, status } = useSpaceWeather.getState();
@@ -415,14 +437,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const { flightTarget, screen } = get();
       const mission = flightTarget === null ? undefined : missionById(flightTarget);
       if (!mission || screen !== 'hop') return;
-      // Step out beside the hopper, facing the work site.
-      const outpost = outpostOfMission(mission);
-      const [px, pz] = outpost.pad;
-      const [wx, wz] = outpost.work;
-      const d = Math.hypot(wx - px, wz - pz) || 1;
-      const sx = px + ((wx - px) / d) * 8;
-      const sz = pz + ((wz - pz) / d) * 8;
-      useWalk.getState().save(worldOf(mission), sx, sz, Math.atan2(wx - sx, wz - sz));
+      stepOut(mission);
       begin(mission, result, true);
     },
 

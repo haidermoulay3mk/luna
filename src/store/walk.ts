@@ -28,11 +28,17 @@ interface WalkStore {
   saved: Partial<Record<WorldId, { x: number; z: number; yaw: number }>>;
   setNear: (near: Interactable | null) => void;
   save: (world: WorldId, x: number, z: number, yaw: number) => void;
+  /** Moves the astronaut to a new spot, also when the walking scene is already open. */
+  place: (world: WorldId, x: number, z: number, yaw: number) => void;
+  /** Goes up with every `place`, so the scene knows to start the astronaut again from the new spot. */
+  placed: number;
 }
 
 export const useWalk = create<WalkStore>()((set) => ({
   near: null,
   saved: {},
+  placed: 0,
   setNear: (near) => set({ near }),
   save: (world, x, z, yaw) => set((s) => ({ saved: { ...s.saved, [world]: { x, z, yaw } } })),
+  place: (world, x, z, yaw) => set((s) => ({ saved: { ...s.saved, [world]: { x, z, yaw } }, placed: s.placed + 1 })),
 }));

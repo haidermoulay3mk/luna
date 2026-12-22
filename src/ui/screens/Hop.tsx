@@ -154,7 +154,7 @@ function HopHudView({ to, touch, level, reduced }: { to: string; touch: boolean;
         <div className="pointer-events-auto w-full max-w-sm">
           {hud.flareLeft !== null ? <FlarePanel left={hud.flareLeft} level={level} /> : touch ? <TouchControls /> : <HopKeys />}
         </div>
-        <p className="hud plain pointer-events-auto ml-auto max-w-xs px-3 py-2 text-sm leading-snug text-ink-soft">
+        <p className="hud plain pointer-events-auto ml-auto max-w-xs px-3 md:mr-14 py-2 text-sm leading-snug text-ink-soft">
           Rock spires are placed by the game. Gravity is real: hovering burns more fuel on Mars.
         </p>
         {touch && <ThrustButtons />}

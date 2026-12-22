@@ -146,3 +146,50 @@ describe('without 3D', () => {
     expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull();
   });
 });
+
+describe('Ripple: "Your choice" (3D play-test)', () => {
+  it('names the parts when they cancel out inside a gauge, instead of saying nothing changed', async () => {
+    const { choiceLine } = await import('./components/RippleView');
+    expect(choiceLine({ health: -15, morale: 15 })).toBe('Health −15, Morale +15');
+    expect(choiceLine({ spareParts: -1 })).toMatch(/−1$/);
+    expect(choiceLine({ solar: 10, battery: 10 })).toBe('Power +10');
+    expect(choiceLine({})).toBe('no change to the gauges');
+  });
+});
+
+describe('found while playing in 3D', () => {
+  it('a demo jump or a replay starts at the mission\'s own site, not at the last one', async () => {
+    const game = await openMission1();
+    const { useWalk, walkLive } = await import('../store/walk');
+    const { outpostOfMission } = await import('../scene/walk/objective');
+    const { missionById } = await import('../data/content');
+    const away = (id: number) => {
+      const spot = useWalk.getState().saved.moon!;
+      const site = outpostOfMission(missionById(id)!);
+      return Math.hypot(spot.x - site.work[0], spot.z - site.work[1]);
+    };
+    Object.assign(walkLive, { world: 'moon', x: -30, z: 3 });
+    act(() => game.useGameStore.getState().demoJump(7, false)); // out at the rim solar array
+    expect(outpostOfMission(missionById(7)!).id).toBe('ridge');
+    expect(away(7)).toBeLessThan(30);
+    Object.assign(walkLive, useWalk.getState().saved.moon);
+    act(() => game.useGameStore.getState().demoJump(1, false)); // and back at the base
+    expect(away(1)).toBeLessThan(30);
+    // Already there: the astronaut stays put.
+    const before = useWalk.getState().placed;
+    Object.assign(walkLive, { x: 3, z: 20 });
+    act(() => game.useGameStore.getState().demoJump(1, false));
+    expect(useWalk.getState().placed).toBe(before);
+  });
+
+  it('radiation from a solar flare on the way is called a solar flare', async () => {
+    const game = await openMission1();
+    act(() => {
+      game.useGameStore.setState({ screen: 'flight', flightTarget: 1 });
+      game.useGameStore.getState().arrive({ hits: 1, astronauts: 0, flares: 1, autopilot: false });
+    });
+    expect(screen.getByText(/Solar flare: Radiation \+/)).toBeTruthy();
+    expect(screen.getByText(/Rock repairs: Power −/)).toBeTruthy();
+    expect(screen.queryByText(/Astronauts aboard/)).toBeNull();
+  });
+});

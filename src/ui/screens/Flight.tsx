@@ -178,7 +178,7 @@ function FlightHud({ to, touch, hasStation, kind }: { to: string; touch: boolean
 function ObstacleNote({ kind }: { kind?: FlightKind }) {
   if (kind === 'moon-mars') {
     return (
-      <section aria-label="Where the asteroids come from" className="hud plain pointer-events-auto max-w-xs px-3 py-2">
+      <section aria-label="Where the asteroids come from" className="hud plain pointer-events-auto max-w-xs px-3 py-2 md:mr-14">
         <p className="text-sm leading-snug text-ink">
           Real near-Earth asteroids NASA tracked {shortDate(`${NEOWS.startDate}T00:00:00Z`)} to {shortDate(`${NEOWS.endDate}T00:00:00Z`)}.
           Sizes and speeds are real. Positions are set by the game.
@@ -188,7 +188,7 @@ function ObstacleNote({ kind }: { kind?: FlightKind }) {
     );
   }
   return (
-    <p className="hud plain pointer-events-auto max-w-xs px-3 py-2 text-sm leading-snug text-ink-soft">
+    <p className="hud plain pointer-events-auto max-w-xs px-3 py-2 md:mr-14 text-sm leading-snug text-ink-soft">
       Satellites and debris are placed by the game. Real space is far emptier.
     </p>
   );

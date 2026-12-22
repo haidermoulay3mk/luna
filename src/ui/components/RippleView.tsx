@@ -101,6 +101,15 @@ function toGauges(deltas: Ripple['choice']) {
   }).filter((d) => d.delta !== 0);
 }
 
+/**
+ * What the choice did. When two parts cancel out inside one gauge (Health down, Morale up), the
+ * gauges do not move, so the parts are named instead: "no change" next to red and green chips reads wrong.
+ */
+export function choiceLine(choice: Ripple['choice']): string {
+  const parts = FACTORS.filter((f) => choice[f]).map((f) => `${FACTOR_LABEL[f]} ${signed(choice[f]!)}`);
+  return gaugeText(toGauges(choice)) || parts.join(', ') || 'no change to the gauges';
+}
+
 /** "Your choice" and "daily use", apart, so nobody blames their choice for the base's normal use. */
 function RippleSplit({ ripple }: { ripple: Ripple }) {
   const world = useGameStore((s) => s.mission.world);
@@ -110,7 +119,7 @@ function RippleSplit({ ripple }: { ripple: Ripple }) {
     <dl className="mt-1 space-y-1 text-base">
       <div>
         <dt className="inline font-bold">Your choice: </dt>
-        <dd className="inline">{gaugeText(toGauges(ripple.choice)) || 'no change to the gauges'}</dd>
+        <dd className="inline">{choiceLine(ripple.choice)}</dd>
       </div>
       {daily && (
         <div className="text-ink-soft">

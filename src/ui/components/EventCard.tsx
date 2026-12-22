@@ -204,7 +204,10 @@ function RefillReport({ refill }: { refill: Partial<Gauges> }) {
   );
 }
 
-/** What the flight here did to the base (rock-hit repairs, astronauts picked up). */
+/** What caused each change on the way here (flightEffects): anything else is astronauts picked up. */
+const ARRIVAL_CAUSE: Partial<Record<Effect['target'], string>> = { power: 'Rock repairs', radiation: 'Solar flare' };
+
+/** What the flight here did to the base (rock-hit repairs, solar flares, astronauts picked up). */
 function ArrivalReport({ result }: { result: FlightResult }) {
   const effects = flightEffects(result);
   return (
@@ -214,7 +217,7 @@ function ArrivalReport({ result }: { result: FlightResult }) {
         <b className="font-display">{result.autopilot ? 'Autopilot landing.' : 'You landed!'}</b>{' '}
         {effects.length === 0
           ? 'No change to the base.'
-          : effects.map((e) => (e.target === 'power' ? `Rock repairs: ${effectText(e)}` : `Astronauts aboard: ${effectText(e)}`)).join(' · ')}
+          : effects.map((e) => `${ARRIVAL_CAUSE[e.target] ?? 'Astronauts aboard'}: ${effectText(e)}`).join(' · ')}
       </span>
     </p>
   );

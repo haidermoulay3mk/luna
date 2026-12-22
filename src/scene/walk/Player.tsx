@@ -157,10 +157,12 @@ export function Player({
   }, []);
 
   // Remember where the astronaut stood, so the scene reopens there.
+  const placed = useRef(useWalk.getState().placed);
   useEffect(
     () => () => {
       const b = body.current;
-      useWalk.getState().save(world, b.x, b.z, facing.current);
+      // Not when the game has just moved the astronaut somewhere else: that new spot wins.
+      if (useWalk.getState().placed === placed.current) useWalk.getState().save(world, b.x, b.z, facing.current);
       useWalk.getState().setNear(null);
     },
     [world],

@@ -1,6 +1,33 @@
 ﻿# STATE: Luna (formerly OUTPOST)
 
-Last updated: 2026-11-15 (Sun) 20:40. Read "## Session 3d" first (online party join fix), then "## Session 3c" (lag, camera, F2 demo jump, scrollbars), then "## Session 3b".
+Last updated: 2026-12-22 (Tue). Read "## Session 4 (22 Dec)" first: branch `fix/playtest-dec22`, waiting for Boss to merge. Older sessions follow.
+
+## Session 4 (22 Dec) · play-test list, items 1 to 20
+Branch `fix/playtest-dec22`. main is untouched: **never merge or push to main without Boss's OK.**
+- **Scores**: a timeout picks the safe default, never says "Good call", and earns 1 star at most (Boss chose this). A small supply
+  drop before each mission tops up only the gauge(s) its goal needs, to 20 above the goal (Boss chose this). See `balance.ts`.
+- **Cards**: long cards scroll inside and the main button is always visible (checked at 1366x768, 1280x720, 1440x813, 375x812).
+- **Words**: Boss approved the whole plain-word list. "Day" on the Moon, "Sol" on Mars. Facts, numbers and NASA sources unchanged.
+- **Mission numbers** shown to players are play order (1 to 18); internal ids stay in the data.
+- **Ripple**: "Your choice" and "Daily use" are two lines. If parts cancel out inside a gauge, the parts are named.
+- **3D loads only when needed**: `src/scene/lazy.tsx`; first download 561 kB of JS instead of 1,683 kB. Do not import three.js from a screen.
+- **Crew mode safety**: every message from another device goes through `src/net/messages.ts`. New field in the game update? Add it
+  to `Snapshot` and `snapshotChecks` there, or guests will not get it. A guest gets their own game back after a party.
+- **Placing the astronaut**: `useWalk.place()` moves them even while the 3D scene is open. Replays and demo jumps start at the
+  mission's own site.
+- **Deploy**: `deploy.yml` runs `npm test` before the build, on Node 24.
+
+Checked in a real browser with a real graphics card (keyboard only): Mission 1 walk + E, Missions 1 and 2, one hop, Flight 1,
+Flight 2, F2 jump to chapters 1, 5 and 6. About 60 frames a second at 1366x768. `npm test` 203 passing, both builds pass.
+NOT tested: two real devices in Crew mode, a real phone, real children.
+
+Found while playing, not changed (Boss to decide):
+1. The arrow to the first beacon points straight through a tunnel. You must walk back and round the greenhouse (10 s if you know).
+2. Flight 2 restarts from the very beginning after each crash. A pilot that never dodges crashed 11 times in 4 minutes.
+3. Moon and Mars share six mission names (First Light, Breathing Room, The Green Room, Dust on the Panels, Radiation Shelter, Blackout).
+4. Two panels are both titled "Objective" while walking.
+5. The Mars cards say "(link to be added)" for their NASA source: the team must add the real links.
+6. Mars is very easy: almost any choice wins. `MoonbaseScene.tsx` (old diorama) is not used by any screen.
 
 ## Claude Code: start here
 The repo now lives in the "Luna Hackathon" folder (git, branch `main`; tag `handoff-start` = the state the handoff arrived in;
@@ -339,10 +366,10 @@ line-up idea from his reference, his astronaut style); no auto-land, a smooth la
 3. The amber beacon and the top "Objective" panel point the right way; at the site "E Start mission" appears; the card opens; the left
    gauges change after the choice.
 4. The astronaut: white suit, dark gold visor facing FORWARD, backpack, chest connectors, hoses, arms and legs swing when walking.
-5. Shift+D â†’ "Flight 1": satellites look 3D (gold body, dish, blue wings), the flame looks like the launch photo, no Autopilot button,
+5. F2 â†’ "Flight 1": satellites look 3D (gold body, dish, blue wings), the flame looks like the launch photo, no Autopilot button,
    the landing cut-scene is smooth (camera swings round, rocket turns upright, dust ring). Flight 2: asteroids look rocky and cratered.
-6. Shift+D â†’ last Moon mission â†’ finish â†’ "Launch to Mars": walk to the rocket, E, launch with smoke.
-7. Shift+D â†’ a chapter 6 mission: Olympus Mons slope, camps, then "Climb to the summit", plant the flag, station lights.
+6. F2 â†’ last Moon mission â†’ finish â†’ "Launch to Mars": walk to the rocket, E, launch with smoke.
+7. F2 â†’ a chapter 6 mission: Olympus Mons slope, camps, then "Climb to the summit", plant the flag, station lights.
 9. Finish Mission 2, press "Next mission": the hop screen opens on the base pad. Hold Space: the hopper lifts off with flame and dust.
    Fly to the Rim solar array: the arrow and "Turn left/right" point at the beacon; rock spires stand along the way, the one ahead glows
    amber with a beeping "Rock ahead"; touching one gives sparks + shake; landing on the pad shows TOUCHDOWN, then you walk to the panels.

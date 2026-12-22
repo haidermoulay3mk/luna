@@ -11,7 +11,7 @@ import { BufferAttribute, BufferGeometry, Color, Vector3, type DirectionalLight,
 import type { WorldId } from '../../engine/campaign';
 import type { OlympusEnding } from '../../engine/scoring';
 import type { Parts } from '../../engine/types';
-import { walkLive, type Interactable } from '../../store/walk';
+import { walkLive, type Interactable, useWalk } from '../../store/walk';
 import { LIT_BY_TIER } from '../shared';
 import { SceneBoundary } from '../shell';
 import { Beacon } from '../space/Craft';
@@ -82,6 +82,7 @@ function WalkWorld(p: WalkSceneProps & { lowPower: boolean }) {
   const rocket = useRef<Group | null>(null);
   const mars = world === 'mars';
   const flag = p.flag ?? 0;
+  const placed = useWalk((s) => s.placed);
   return (
     <>
       <color attach="background" args={[mars ? '#1a0f0e' : '#020308']} />
@@ -104,6 +105,7 @@ function WalkWorld(p: WalkSceneProps & { lowPower: boolean }) {
       )}
       {p.objective && !p.launching && <ObjectiveMarker objective={p.objective} world={world} reduced={reduced} />}
       <Player
+        key={placed}
         world={world}
         frozen={p.frozen || Boolean(p.launching)}
         spawn={SPAWN}
