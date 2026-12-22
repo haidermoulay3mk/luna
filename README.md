@@ -1,9 +1,16 @@
 # Luna · Junior Astronaut Mission Trainer
 
-**Play online:** https://luna-swart-phi.vercel.app
+**A 3D Moon-and-Mars mission game for kids, built on real NASA data.**
+Made by Team GWIN at the NASA Space Apps Challenge 2026 (Bahrain).
 
+[![Play Luna](https://img.shields.io/badge/Play_now-luna--swart--phi.vercel.app-FFB547?style=for-the-badge)](https://luna-swart-phi.vercel.app)
+[![NASA Space Apps 2026](https://img.shields.io/badge/NASA_Space_Apps-2026-0B3D91?style=for-the-badge)](https://www.spaceappschallenge.org/)
+[![MIT Licence](https://img.shields.io/badge/licence-MIT-lightgrey?style=for-the-badge)](LICENSE)
 
-**NASA Space Apps Challenge 2026 · Team GWIN · Bahrain**
+[![Luna start screen: the Moon from NASA's LRO map, with the mission goal track from Earth to the Olympus summit](docs/start-screen.png)](https://luna-swart-phi.vercel.app)
+
+**No install needed:** open the link, type a nickname and press Begin mission. Works in any modern desktop browser
+with 3D graphics (WebGL). Crew mode lets up to 4 friends play together online with a 5-letter code.
 
 > Get your crew from Earth to the summit of Olympus Mons and switch on Olympus Station.
 
@@ -69,6 +76,17 @@ npm run build:usb  # one offline file → dist-usb/index.html (double-click to p
 (see `.env.example`); the key is only read by that Node script and never goes into the game files.
 
 Press `Shift + D` in the game for the demo jump (any chapter or flight).
+
+## What's in this repo
+
+| Path | What it is |
+| --- | --- |
+| `src/` | The game: React UI, 3D scenes, game engine, crew networking and NASA data |
+| `scripts/snapshot.mjs` | Refreshes the saved NASA data |
+| `SPEC.md`, `LUNA_BUILD.md` | The design and build plan the game was made from |
+| `TEAM_MISSIONS.md` | The team's own mission cards, with NASA sources |
+| `STATE.md`, `HANDOFF.md`, `TESTING.md` | Build log, hand-off notes and how the game is tested |
+| `CREDITS.md` | Every image, data source, library and font, with its licence |
 
 ## Built with
 
