@@ -35,7 +35,12 @@ finally climb Olympus Mons on Mars to plant the mission flag. Play solo, or with
 6. **Climb.** On Mars, the last chapter is a climb up Olympus Mons, camp by camp, to plant the flag at the summit.
    How many of Olympus Station's lights come on depends on the stars your crew earned.
 
-Finished missions stay on the map to look at; the story always moves forward.
+If the timer runs out, the crew takes the safe default, and that mission can earn 1 star at most. A small supply
+drop before each mission tops up only the gauge its goal needs. Finished missions stay on the map to replay for
+more stars; the story always moves forward.
+
+**No 3D graphics?** The missions still work, with drawings instead of the 3D world. The walks and flights are
+skipped and cost no stars.
 
 ## Crew mode (online)
 
@@ -45,7 +50,8 @@ Officer, Flight Doctor, Mission Specialist. In the game everyone walks their own
 and every decision is a crew vote. Majority wins; a split goes to the officer whose gauge the card mainly affects.
 
 Devices connect directly with WebRTC through [PeerJS](https://peerjs.com) (free, no account). Only the name each
-player types is shared. There is no chat. Crew mode needs internet; solo play works offline.
+player types is shared. There is no chat. Every message from another device is checked before the game uses it.
+Crew mode needs internet, and some school networks block it; solo play always works, also offline.
 
 ## Real NASA data in the game
 
@@ -62,7 +68,7 @@ Credits screen.
 
 ## Run it
 
-Needs [Node.js](https://nodejs.org) 20 or newer.
+Needs [Node.js](https://nodejs.org) 24 (or 22.22 and newer).
 
 ```bash
 npm install
@@ -75,7 +81,7 @@ npm run build:usb  # one offline file → dist-usb/index.html (double-click to p
 `npm run snapshot` refreshes the saved NASA data. Put a free NASA API key in `.env` as `NASA_API_KEY=...`
 (see `.env.example`); the key is only read by that Node script and never goes into the game files.
 
-Press `Shift + D` in the game for the demo jump (any chapter or flight).
+Press `F2` in the game for the demo jump (any chapter or flight).
 
 ## What's in this repo
 

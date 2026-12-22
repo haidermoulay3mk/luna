@@ -47,6 +47,10 @@ function LobbyPanel() {
     if (party.status !== 'playing') party.leave();
     useGameStore.setState({ screen: useGameStore.getState().progress ? 'system' : 'welcome' });
   };
+  const playSolo = () => {
+    party.leave();
+    useGameStore.setState({ screen: useGameStore.getState().progress ? 'system' : 'welcome' });
+  };
   const me = party.members.find((m) => m.id === party.myId);
   const allReady = party.members.every((m) => m.ready);
   const inParty = party.status === 'lobby' || party.status === 'playing';
@@ -137,6 +141,7 @@ function LobbyPanel() {
           ⬣ {party.error}
         </p>
       )}
+      {party.status === 'error' && <PrimaryButton onClick={playSolo}>Play solo</PrimaryButton>}
       <div className="flex gap-2">
         {inParty && (
           <button type="button" className="btn-secondary min-h-11 flex-1 text-sm" onClick={party.leave}>
@@ -159,6 +164,19 @@ export function PartyBar() {
   const voted = useParty((s) => s.voted);
   const code = useParty((s) => s.code);
   const choosing = useGameStore((s) => s.screen === 'play' && s.step === 'playing' && s.state.phase === 'choosing' && Boolean(currentEvent(s)));
+  const error = useParty((s) => s.error);
+  const leave = useParty((s) => s.leave);
+  const inLobby = useGameStore((s) => s.screen === 'party');
+  // The host left while the crew was playing: say so on whatever screen is showing.
+  if (status === 'error' && error && !inLobby)
+    return (
+      <div role="alert" className="hud plain fixed bottom-3 left-1/2 z-30 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-3 px-3 py-2">
+        <span className="text-base">{error}</span>
+        <button type="button" className="btn-secondary min-h-11 px-4 text-sm" onClick={leave}>
+          OK
+        </button>
+      </div>
+    );
   if (status !== 'playing' || members.length < 2) return null;
   return (
     <div role="status" className="hud plain pointer-events-none fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5">

@@ -13,11 +13,13 @@
 import { create } from 'zustand';
 import type { DataConnection, Peer } from 'peerjs';
 import { missionById } from '../data/content';
-import type { Progress } from '../engine/campaign';
-import type { Mission, MissionState } from '../engine/types';
+import type { Progress, WorldId } from '../engine/campaign';
 import { currentEvent, setActionGate, ungated, useGameStore, type GatedAction } from '../store/gameStore';
 import { walkLive } from '../store/walk';
 import { MAX_CREW, allVoted, cleanName, mainGauge, partyCode, tallyVotes } from './crew';
+import { FORWARD, isId, readGuestMsg, readHostMsg, type GuestMsg, type HostMsg, type Member, type PartyStatus, type RemotePos, type Snapshot } from './messages';
+
+export type { Member, PartyStatus, RemotePos } from './messages';
 
 const PREFIX = 'luna-solone-party-';
 /** How often positions are sent (ms): 10 times a second is smooth with interpolation. */
@@ -41,65 +43,13 @@ const ICE_SERVERS = [
   { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
 ];
-const TIMEOUT_TEXT = "Could not reach your friend's party. Ask them to keep Luna open, then try again.";
-const LINK_TEXT = 'Your devices could not link up. Try the same Wi-Fi, then try again.';
-
-export type PartyStatus = 'idle' | 'connecting' | 'lobby' | 'playing' | 'error';
-
-export interface Member {
-  id: string;
-  name: string;
-  /** Index into ROLES (join order). */
-  role: number;
-  ready: boolean;
-  host: boolean;
-}
-
-export interface RemotePos {
-  world: string;
-  x: number;
-  y: number;
-  z: number;
-  yaw: number;
-  speed: number;
-  air: boolean;
-  screen: string;
-}
+const TIMEOUT_TEXT = "Could not reach your friend's party. Ask them to keep Luna open, then try again. You can still play solo.";
+/** School and office networks often block direct links between devices: not the player's fault. */
+export const BLOCKED_TEXT = "Crew mode can't connect on this network. You can still play solo.";
+const HOST_LEFT_TEXT = 'The host left the party. You can still play solo.';
 
 /** Other astronauts' latest positions (changes 10 times a second, so not in React state). */
 export const remotePositions: Record<string, RemotePos> = {};
-
-type Snapshot = {
-  screen: string;
-  world: string;
-  missionId: number;
-  state: MissionState;
-  storyRun: boolean;
-  step: string;
-  briefingPage: number;
-  outcome: unknown;
-  solReports: unknown[];
-  whyOpen: boolean;
-  ripple: unknown;
-  rippleOpen: boolean;
-  chapterShown: number | null;
-  flightTarget: number | null;
-  arrival: unknown;
-  weather: unknown;
-  progress: Progress | null;
-};
-
-type Msg =
-  | { t: 'hello'; name: string }
-  | { t: 'roster'; members: Member[]; status: PartyStatus }
-  | { t: 'ready'; ready: boolean }
-  | { t: 'pos'; p: RemotePos }
-  | { t: 'positions'; all: Record<string, RemotePos> }
-  | { t: 'game'; snap: Snapshot }
-  | { t: 'vote'; eventId: string; choiceId: string }
-  | { t: 'votes'; voted: string[] }
-  | { t: 'act'; name: GatedAction; args: unknown[] }
-  | { t: 'full' };
 
 interface PartyStore {
   status: PartyStatus;
@@ -128,19 +78,23 @@ let votes: Record<string, string> = {};
 let voteKey: string | null = null;
 /** Goes up on every reset, so callbacks from an old party or an old join attempt do nothing. */
 let session = 0;
+/** Guest only: their own commander and world, kept while the host's game is on screen. */
+let ownGame: { progress: Progress | null; world: WorldId } | null = null;
 let signalRetry = 0;
 let signalDelay = 1000;
 
 const errorText = (type: string | undefined): string => {
   if (type === 'peer-unavailable') return 'No party with that code. Check the code and try again.';
   if (type === 'network' || type === 'server-error' || type === 'socket-error' || type === 'socket-closed')
-    return 'Could not reach the party service. Party play needs internet.';
+    return BLOCKED_TEXT;
   if (type === 'browser-incompatible') return 'This browser cannot join online parties.';
   return 'The connection failed. Try again.';
 };
 
 async function makePeer(id?: string): Promise<Peer> {
-  const { Peer: PeerClass } = await import('peerjs');
+  const { Peer: PeerClass } = await import('peerjs').catch(() => {
+    throw { type: 'network' }; // the download itself failed: no internet
+  });
   return new Promise((resolve, reject) => {
     const options = { debug: 0 as const, config: { iceServers: ICE_SERVERS } };
     const p = id ? new PeerClass(id, options) : new PeerClass(options);
@@ -198,22 +152,15 @@ if (typeof window !== 'undefined') {
  * Messages travel as JSON text on PeerJS's "binary" channel, which splits big messages into chunks.
  * (PeerJS's "json" channel silently drops anything over 16 KB, such as a full game update.)
  */
-const encode = (msg: Msg): string => JSON.stringify(msg);
-const decode = (raw: unknown): Msg | null => {
-  try {
-    return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Msg;
-  } catch {
-    return null;
-  }
-};
+const encode = (msg: GuestMsg | HostMsg): string => JSON.stringify(msg);
 
 type GameState = ReturnType<typeof useGameStore.getState>;
 
 export const useParty = create<PartyStore>()((set, get) => {
-  const send = (conn: DataConnection | null, msg: Msg) => {
+  const send = (conn: DataConnection | null, msg: GuestMsg | HostMsg) => {
     if (conn?.open) conn.send(encode(msg));
   };
-  const broadcast = (msg: Msg) => conns.forEach((c) => send(c, msg));
+  const broadcast = (msg: HostMsg) => conns.forEach((c) => send(c, msg));
   const roster = () => broadcast({ t: 'roster', members: get().members, status: get().status });
 
   // ---- Host: votes ----
@@ -234,8 +181,11 @@ export const useParty = create<PartyStore>()((set, get) => {
     ungated(() => (winner ? useGameStore.getState().choose(winner) : useGameStore.getState().timeout()));
   };
   const castVote = (memberId: string, eventId: string, choiceId: string) => {
-    const event = currentEvent(useGameStore.getState());
-    if (!event || event.id !== eventId) return;
+    const store = useGameStore.getState();
+    const event = currentEvent(store);
+    // Only a real choice on the card that is on screen right now counts.
+    if (!event || event.id !== eventId || !event.choices.some((c) => c.id === choiceId)) return;
+    if (store.screen !== 'play' || store.step !== 'playing' || store.state.phase !== 'choosing') return;
     votes[memberId] = choiceId;
     broadcastVotes();
     resolveVotes(false);
@@ -320,21 +270,6 @@ export const useParty = create<PartyStore>()((set, get) => {
     return false;
   };
 
-  /** Guests can press the buttons that move the story on; the host's game does it. */
-  const FORWARD = new Set<GatedAction>([
-    'next',
-    'nextBriefingPage',
-    'skipBriefing',
-    'begin',
-    'reachObjective',
-    'playNextStory',
-    'launchToMars',
-    'boardRocket',
-    'showChapterComplete',
-    'retry',
-    'showSummit',
-    'showEnding',
-  ]);
   const guestGate = (action: GatedAction, args: unknown[]): boolean => {
     if (action === 'choose') {
       const event = currentEvent(useGameStore.getState());
@@ -343,8 +278,16 @@ export const useParty = create<PartyStore>()((set, get) => {
         send(hostConn, { t: 'vote', eventId: event.id, choiceId: String(args[0]) });
         set({ voted: [...new Set([...get().voted, me])] });
       }
-    } else if (FORWARD.has(action)) send(hostConn, { t: 'act', name: action, args });
+    } else if (FORWARD.has(action)) send(hostConn, { t: 'act', name: action });
     return true;
+  };
+
+  /** Gives a guest their own game back after playing in the host's (so it never lands in their save). */
+  const restoreOwnGame = () => {
+    if (!ownGame) return;
+    const { progress, world } = ownGame;
+    ownGame = null;
+    useGameStore.setState({ progress, world, screen: progress ? 'system' : 'welcome', whyOpen: false, ripple: null, rippleOpen: false, outcome: null });
   };
 
   const reset = () => {
@@ -408,8 +351,8 @@ export const useParty = create<PartyStore>()((set, get) => {
       set({ status: 'lobby', code, myId, members: [{ id: myId, name, role: 0, ready: true, host: true }] });
       made.on('connection', (conn) => {
         conn.on('data', (raw) => {
-          const msg = decode(raw);
-          if (!msg) return;
+          const msg = readGuestMsg(raw);
+          if (!msg || !isId(conn.peer)) return;
           const members = get().members;
           if (msg.t === 'hello') {
             if (members.some((m) => m.id === conn.peer)) {
@@ -429,7 +372,7 @@ export const useParty = create<PartyStore>()((set, get) => {
             const used = new Set(members.map((m) => m.role));
             const role = [0, 1, 2, 3].find((r) => !used.has(r)) ?? members.length;
             conns.set(conn.peer, conn);
-            set({ members: [...members, { id: conn.peer, name: cleanName(msg.name) || 'Astronaut', role, ready: false, host: false }] });
+            set({ members: [...members, { id: conn.peer, name: msg.name || 'Astronaut', role, ready: false, host: false }] });
             roster();
             if (get().status === 'playing') send(conn, { t: 'game', snap: snapshot() });
           } else if (conns.get(conn.peer) !== conn) {
@@ -441,9 +384,10 @@ export const useParty = create<PartyStore>()((set, get) => {
             remotePositions[conn.peer] = msg.p;
           } else if (msg.t === 'vote') {
             castVote(conn.peer, msg.eventId, msg.choiceId);
-          } else if (msg.t === 'act' && FORWARD.has(msg.name)) {
-            const action = (useGameStore.getState() as unknown as Record<string, (...a: unknown[]) => void>)[msg.name];
-            if (typeof action === 'function') ungated(() => action(...(Array.isArray(msg.args) ? msg.args : [])));
+          } else if (msg.t === 'act' && get().status === 'playing') {
+            // Only the buttons in FORWARD get here, and none of them takes any data from the message.
+            const action = useGameStore.getState()[msg.name] as () => void;
+            ungated(() => action());
           }
         });
         conn.on('close', () => {
@@ -458,7 +402,7 @@ export const useParty = create<PartyStore>()((set, get) => {
         });
       });
       made.on('error', (err) => {
-        if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-closed') set({ error: errorText(err.type) });
+        if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-closed') set({ error: 'Lost the party service. Reconnecting…' });
       });
       // Back on the party service after a drop: friends can join again.
       made.on('open', () => set({ error: null }));
@@ -540,7 +484,7 @@ export const useParty = create<PartyStore>()((set, get) => {
         conn.on('error', (err) => {
           if (live() && conn === hostConn && !joined() && err.type === 'negotiation-failed') {
             if (tries < MAX_TRIES) retry(500);
-            else giveUp(LINK_TEXT);
+            else giveUp(BLOCKED_TEXT);
           }
         });
         conn.on('data', (raw) => onData(conn, raw));
@@ -548,23 +492,23 @@ export const useParty = create<PartyStore>()((set, get) => {
           if (!live() || conn !== hostConn) return;
           if (!joined()) {
             if (tries < MAX_TRIES) retry(800);
-            else giveUp(LINK_TEXT);
+            else giveUp(BLOCKED_TEXT);
             return;
           }
-          set({ status: 'error', error: 'The host left the party.' });
-          setActionGate(null);
-          window.clearInterval(posTimer);
+          reset();
+          set({ status: 'error', error: HOST_LEFT_TEXT, myId: null, members: [], voted: [] });
+          restoreOwnGame();
         });
       }
 
       const onData = (conn: DataConnection, raw: unknown) => {
         if (!live() || conn !== hostConn) return;
-        const msg = decode(raw);
+        const msg = readHostMsg(raw);
         if (!msg) return;
         if (msg.t === 'roster') {
           window.clearTimeout(joinTimer);
           window.clearTimeout(retryTimer);
-          set({ members: msg.members, status: msg.status === 'playing' ? 'playing' : 'lobby', error: null });
+          set({ members: msg.members, status: msg.status, error: null });
         } else if (msg.t === 'full') {
           giveUp('That party is full (4 astronauts).');
         } else if (msg.t === 'positions') {
@@ -575,7 +519,10 @@ export const useParty = create<PartyStore>()((set, get) => {
           set({ voted: msg.voted });
         } else if (msg.t === 'game') {
           const { missionId, ...rest } = msg.snap;
-          const mission: Mission = missionById(missionId) ?? useGameStore.getState().mission;
+          const mission = missionById(missionId);
+          if (!mission) return;
+          const mine = useGameStore.getState();
+          ownGame ??= { progress: mine.progress, world: mine.world };
           useGameStore.setState({ ...(rest as unknown as Partial<GameState>), mission });
           if (get().status !== 'playing') set({ status: 'playing' });
         }
@@ -589,6 +536,7 @@ export const useParty = create<PartyStore>()((set, get) => {
     leave: () => {
       reset();
       set({ status: 'idle', isHost: false, code: null, myId: null, members: [], error: null, voted: [] });
+      restoreOwnGame();
     },
 
     setReady: (ready) => {

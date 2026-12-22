@@ -121,7 +121,19 @@ async function device() {
   await import('peerjs'); // loaded up front: party.ts imports it lazily, outside the fake clock
   const party = await import('./party');
   const game = await import('../store/gameStore');
-  return { useParty: party.useParty, useGameStore: game.useGameStore, JOIN_TIMEOUT_MS: party.JOIN_TIMEOUT_MS };
+  /** The same game update the host sends. */
+  const snapshotForTest = () => {
+    const { mission, ...s } = game.useGameStore.getState();
+    return { ...s, missionId: mission.id };
+  };
+  return {
+    useParty: party.useParty,
+    useGameStore: game.useGameStore,
+    JOIN_TIMEOUT_MS: party.JOIN_TIMEOUT_MS,
+    remotePositions: party.remotePositions,
+    currentEvent: game.currentEvent,
+    snapshotForTest,
+  };
 }
 
 const flush = (ms = 200) => vi.advanceTimersByTimeAsync(ms);
@@ -130,6 +142,7 @@ describe('online party: joining a friend', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     net.reset();
+    window.localStorage.clear(); // no commander saved by the test before
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -216,5 +229,163 @@ describe('online party: joining a friend', () => {
     await flush(5000);
     expect(guest.useParty.getState().status).toBe('error');
     expect(guest.useParty.getState().error).toMatch(/No party with that code/);
+  });
+
+  // ---- 22 December: nothing a stranger's device sends is trusted ----
+
+  /** Host and guest in a running game, plus the guest's raw line to the host and back. */
+  async function playing() {
+    const { host, code } = await hostParty();
+    const guest = await device();
+    void guest.useParty.getState().join(code, 'Sami');
+    await flush();
+    guest.useParty.getState().setReady(true);
+    await flush();
+    host.useParty.getState().start();
+    await flush(500);
+    expect(guest.useParty.getState().status).toBe('playing');
+    return { host, guest, code };
+  }
+  /** A cheating or broken device that joins by hand and sends whatever it likes. */
+  async function stranger(code: string) {
+    const peer = new net.FakePeer();
+    await flush(10);
+    const conn = peer.connect(`luna-solone-party-${code}`, { serialization: 'binary' });
+    await flush(50);
+    return { id: peer.id, say: async (msg: unknown) => {
+      conn.send(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      await flush(300);
+    } };
+  }
+  const shared = ['screen', 'world', 'state', 'step', 'briefingPage', 'outcome', 'solReports', 'ripple', 'rippleOpen', 'chapterShown', 'flightTarget', 'arrival', 'progress'] as const;
+
+  it('a crew plays the whole story: every real game update passes the check, on both devices', async () => {
+    const { host, guest } = await playing();
+    const seen = new Set<number>();
+    for (let step = 0; step < 400 && host.useGameStore.getState().screen !== 'ending'; step++) {
+      const s = host.useGameStore.getState();
+      if (s.screen === 'flight') s.arrive({ hits: 1, astronauts: 1, flares: 0, autopilot: false, safety: 85 });
+      else if (s.screen === 'hop') s.finishHop({ hits: 0, astronauts: 0, flares: 0, autopilot: true });
+      else if (s.screen === 'board') s.boardRocket();
+      else if (s.screen === 'summit') s.showEnding();
+      else if (s.screen !== 'play') s.world === 'moon' && s.progress!.storyIndex >= 12 ? s.launchToMars() : s.playNextStory();
+      else if (s.step === 'walk') s.reachObjective();
+      else if (s.step === 'briefing') s.begin();
+      else if (s.state.phase === 'choosing') {
+        seen.add(s.mission.id);
+        // Both vote, through the real buttons; the card resolves when the last vote arrives.
+        const choice = s.mission.eventIds.length && host.currentEvent(s)!.choices[step % 2].id;
+        s.choose(choice as string);
+        await flush(200);
+        guest.useGameStore.getState().choose(choice as string);
+      } else if (s.state.phase === 'outcome') s.next();
+      else if (s.state.phase === 'paused') s.retry();
+      else s.progress!.storyIndex >= 12 && s.world === 'moon' ? s.launchToMars() : s.playNextStory();
+      await flush(300);
+      const h = JSON.parse(JSON.stringify(host.useGameStore.getState()));
+      const g = JSON.parse(JSON.stringify(guest.useGameStore.getState()));
+      for (const key of shared) expect(g[key], `${key} at step ${step} (${h.screen}, mission ${h.mission.id})`).toEqual(h[key]);
+      expect(g.mission.id).toBe(h.mission.id);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(12);
+  });
+
+  it('the host ignores broken and made-up messages from a guest', async () => {
+    const { host, code } = await playing();
+    const bad = await stranger(code);
+    for (const junk of ['', 'not json', 'null', '[]', '5', '{"t":"hello"}', '{"t":"hello","name":7}', { t: 'nope' }]) await bad.say(junk);
+    expect(host.useParty.getState().members).toHaveLength(2);
+    await bad.say({ t: 'hello', name: '<b>Eve</b>\u0007 with a very long name' });
+    expect(host.useParty.getState().members[2].name).toBe('bEve/b with a ve');
+
+    const good = { world: 'moon', x: 1, y: 0, z: 2, yaw: 0, speed: 0, air: false, screen: 'play' };
+    await bad.say({ t: 'pos', p: good });
+    expect(host.remotePositions[bad.id]).toEqual(good);
+    for (const p of [null, 'here', { ...good, x: null }, { ...good, x: 1e9 }, { ...good, z: '3' }, { ...good, world: 'sun' }, { ...good, screen: 'x' }, { ...good, air: 1 }]) await bad.say({ t: 'pos', p });
+    expect(host.remotePositions[bad.id]).toEqual(good);
+    await bad.say('{"t":"pos","p":{"world":"moon","x":1e999,"y":0,"z":0,"yaw":0,"speed":0,"air":false,"screen":"play"}}'); // Infinity
+    expect(host.remotePositions[bad.id]).toEqual(good);
+
+    const before = host.useGameStore.getState();
+    for (const name of ['signIn', 'newStory', 'setDifficulty', 'playMission', 'choose', 'arrive', '__proto__', 'constructor', 7]) await bad.say({ t: 'act', name, args: [1, 2] });
+    expect(host.useGameStore.getState().progress).toEqual(before.progress);
+    expect(host.useGameStore.getState().screen).toBe(before.screen);
+    await bad.say({ t: 'ready', ready: 'yes' });
+    expect(host.useParty.getState().members[2].ready).toBe(false);
+  });
+
+  it('only a real choice on the card on screen counts as a vote', async () => {
+    const { host, code } = await playing();
+    const bad = await stranger(code);
+    await bad.say({ t: 'hello', name: 'Eve' });
+    const s = host.useGameStore.getState();
+    s.playNextStory();
+    if (host.useGameStore.getState().screen === 'flight') host.useGameStore.getState().arrive({ hits: 0, astronauts: 0, autopilot: true });
+    const event = host.currentEvent(host.useGameStore.getState())!;
+    const vote = { t: 'vote', eventId: event.id, choiceId: event.choices[0].id };
+    await bad.say(vote); // the story is still being read: too early
+    expect(host.useParty.getState().voted).toEqual([]);
+    host.useGameStore.getState().begin();
+    await flush();
+    for (const v of [{ ...vote, choiceId: 'free-win' }, { ...vote, eventId: 'm2e1' }, { ...vote, choiceId: 'm2e1a' }, { t: 'vote' }, { ...vote, choiceId: ['a'] }]) await bad.say(v);
+    expect(host.useParty.getState().voted).toEqual([]);
+    await bad.say(vote);
+    expect(host.useParty.getState().voted).toEqual([bad.id]);
+  });
+
+  it('a guest keeps the last good game when the host sends a broken one, and never lets it replace the buttons', async () => {
+    const { host, guest, code } = await playing();
+    const line = net.server.get(`luna-solone-party-${code}`)!;
+    expect(line).toBeTruthy();
+    const snap = JSON.parse(JSON.stringify(host.snapshotForTest()));
+    const { readHostMsg } = await import('./messages');
+    const read = (change: object) => readHostMsg(JSON.stringify({ t: 'game', snap: { ...snap, ...change } }));
+    expect(read({})).not.toBeNull();
+    const broken: object[] = [
+      { screen: 'nowhere' }, { world: 'sun' }, { missionId: 999 }, { state: null }, { state: { ...snap.state, parts: { ...snap.state.parts, solar: null } } },
+      { state: { ...snap.state, parts: { ...snap.state.parts, solar: 5000 } } }, { state: { ...snap.state, phase: 'won' } }, { state: { ...snap.state, eventIndex: -1 } },
+      { state: { ...snap.state, missionId: snap.missionId === 1 ? 2 : 1 } }, { state: { ...snap.state, log: 'x' } }, { step: 'fly' }, { briefingPage: 1.5 }, { flightTarget: 99 },
+      { chapterShown: 0 }, { solReports: [{}] }, { outcome: { eventId: 'x' } }, { ripple: {} }, { weather: { effects: 'x' } }, { progress: { name: 'x' } }, { whyOpen: 'yes' },
+    ];
+    for (const change of broken) expect(read(change), JSON.stringify(change).slice(0, 80)).toBeNull();
+    // Fields we do not know (here, one of the game's own actions) are dropped.
+    const extra = read({ signIn: 'gone', leave: 1 }) as { snap: object };
+    expect(extra.snap).not.toHaveProperty('signIn');
+    expect(extra.snap).not.toHaveProperty('leave');
+    expect(readHostMsg(JSON.stringify({ t: 'roster', members: Array(5).fill({ id: 'a', name: 'A', role: 0, ready: true, host: true }), status: 'lobby' }))).toBeNull();
+    expect(readHostMsg(JSON.stringify({ t: 'roster', members: [{ id: '__proto__', name: 'A', role: 0, ready: true, host: true }], status: 'lobby' }))).toBeNull();
+    expect(readHostMsg(JSON.stringify({ t: 'votes', voted: [1] }))).toBeNull();
+    expect(typeof guest.useGameStore.getState().signIn).toBe('function');
+  });
+
+  it('when the host leaves, the guest is told and gets their own game back', async () => {
+    const { host, code } = await hostParty();
+    const guest = await device();
+    guest.useGameStore.getState().signIn('Sami', 'explorer');
+    void guest.useParty.getState().join(code, 'Sami');
+    await flush();
+    host.useParty.getState().start();
+    await flush(500);
+    expect(guest.useGameStore.getState().progress?.name).toBe('Maya');
+    host.useParty.getState().leave();
+    await flush();
+    expect(guest.useParty.getState()).toMatchObject({ status: 'error', error: 'The host left the party. You can still play solo.' });
+    expect(guest.useGameStore.getState().progress).toMatchObject({ name: 'Sami', difficulty: 'explorer' });
+    expect(guest.useGameStore.getState().screen).toBe('system');
+    guest.useGameStore.getState().goHome(); // the buttons work again, without a party
+    expect(guest.useGameStore.getState().screen).toBe('home');
+  });
+
+  it('a network that blocks the party service says so kindly', async () => {
+    const guest = await device();
+    vi.spyOn(net.FakePeer.prototype as unknown as { register: () => void }, 'register').mockImplementation(function (this: { emit: (e: string, x: unknown) => void }) {
+      this.emit('error', { type: 'network' });
+    });
+    for (const start of [() => guest.useParty.getState().join('ABCDE', 'Sami'), () => guest.useParty.getState().create('Sami')]) {
+      void start();
+      await flush();
+      expect(guest.useParty.getState()).toMatchObject({ status: 'error', error: "Crew mode can't connect on this network. You can still play solo." });
+    }
+    vi.restoreAllMocks();
   });
 });
