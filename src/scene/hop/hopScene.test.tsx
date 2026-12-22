@@ -11,7 +11,8 @@ import { createMissionState } from '../../engine/reducer';
 import type { FlightResult } from '../../engine/flight';
 import { touchAxes } from '../flight/input';
 import { needsHop, outpostBefore, outpostOfMission } from '../walk/objective';
-import { HopWorld, useHopHud } from './HopScene';
+import { useHopHud } from '../../store/hopHud';
+import { HopWorld } from './HopScene';
 
 vi.mock('../../ui/sound', () => ({ sfx: new Proxy({}, { get: () => () => {} }), setEngine: () => {}, stopEngine: () => {} }));
 

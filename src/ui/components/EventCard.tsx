@@ -2,15 +2,16 @@
 // The event card (SPEC Parts 4.1, 5, 6): story briefing → event with choices → result.
 // On desktop it floats over the 3D base; on phones it sits under it like a bottom sheet.
 // The briefing pages the team's story so no card is a wall of text.
+// Long cards scroll inside themselves; the button row stays at the bottom, always on screen.
 // Flight Deck: the event card is a glass Frame (one of at most two glass frames on screen;
 // no blur in Lite mode).
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { GAUGE_IDS, GAUGE_LABEL } from '../../engine/balance';
-import { cardSeconds, solsToPass } from '../../engine/reducer';
+import { cardSeconds, defaultChoiceOf, previewChoice, solsToPass } from '../../engine/reducer';
 import { worldUnlocked } from '../../engine/campaign';
 import { campRadiation, type Chapter } from '../../engine/chapters';
 import { EVENT_NAME, latestEvent } from '../../engine/spaceWeather';
-import { ORDERS, campOf, chapterForMission } from '../../data/content';
+import { ORDERS, campOf, chapterForMission, missionNumber } from '../../data/content';
 import { useSpaceWeather } from '../../store/spaceWeather';
 import { useCardTimer } from '../../store/cardTimer';
 import { useParty } from '../../net/party';
@@ -18,16 +19,18 @@ import { WhyContent } from './WhyPanel';
 import { DataTag, shortDate } from './deck/DataTag';
 import { useDonkiTag } from './SpaceWeatherChip';
 import { flightEffects, type FlightResult } from '../../engine/flight';
-import type { ChoiceOutcome, Effect, GameEvent, SolReport } from '../../engine/types';
+import type { ChoiceOutcome, Effect, GameEvent, Gauges, SolReport } from '../../engine/types';
 import { currentEvent, difficultyOf, eventById, useGameStore } from '../../store/gameStore';
 import { motion } from 'framer-motion';
-import { effectText, signed } from '../format';
+import { dayWord, effectText, moreDays, signed } from '../format';
+import { lineTime, useAutoAdvance, useKeyHeld } from '../autoAdvance';
 import { usePrefersReducedMotion } from '../hooks';
+import { useSettings } from '../../store/settings';
 import { sfx } from '../sound';
-import { CautionIcon, ClockIcon, RiskIcon, RocketIcon, SignalIcon, StarIcon, TargetIcon } from '../icons/Icons';
+import { CautionIcon, ClockIcon, GainIcon, RiskIcon, RocketIcon, SignalIcon, StarIcon, TargetIcon } from '../icons/Icons';
 import { SPEAKERS, speakerFor } from '../speakers';
 import { ChoiceButton } from './ChoiceButton';
-import { scoreMission } from '../../engine/scoring';
+import { verdictOf, type Verdict } from '../../engine/scoring';
 import { DeltaChip } from './DeltaChip';
 import { ScienceCard } from './ScienceCard';
 import { Stars } from './Stars';
@@ -41,9 +44,10 @@ export function EventCard({ className = '' }: { className?: string }) {
   const last = outcome ? eventById(outcome.eventId) : undefined;
 
   const reduced = usePrefersReducedMotion();
+  const [over, setOver] = useState(false);
   let body: ReactNode = null;
   let key: string = step;
-  if (step === 'briefing') body = <BriefingView />;
+  if (step === 'briefing') body = <BriefingView mouseOver={over} />;
   else if (phase === 'choosing' && event) {
     body = <ChoosingView key={event.id} event={event} />;
     key = `choose-${event.id}`;
@@ -57,13 +61,29 @@ export function EventCard({ className = '' }: { className?: string }) {
     <motion.article
       key={key}
       aria-label="Mission card"
-      className={`hud glass w-full p-4 lg:p-5 ${className}`}
+      onPointerEnter={() => setOver(true)}
+      onPointerLeave={() => setOver(false)}
+      className={`hud glass flex min-h-0 w-full flex-col ${className}`}
       initial={{ opacity: 0, y: reduced ? 0 : 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reduced ? { duration: 0.15 } : { type: 'spring', stiffness: 320, damping: 28 }}
     >
       {body}
     </motion.article>
+  );
+}
+
+/** The inside of a card: the text scrolls if it is long, the buttons under it never leave the screen. */
+function CardBody({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+  return (
+    <>
+      <div className="card-scroll min-h-0 flex-1 overflow-y-auto p-4 lg:px-5">
+        {children}
+        {/* Room for the round sound button, so it never covers the last line on a phone. */}
+        {!footer && <div aria-hidden className="h-14 sm:hidden" />}
+      </div>
+      {footer && <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line p-3 pr-16 lg:px-5">{footer}</div>}
+    </>
   );
 }
 
@@ -78,7 +98,7 @@ function usePrimaryFocus(key: string) {
 
 // ---- Briefing: the team's story, one short page at a time ----
 
-function BriefingView() {
+function BriefingView({ mouseOver }: { mouseOver: boolean }) {
   const mission = useGameStore((s) => s.mission);
   const page = useGameStore((s) => s.briefingPage);
   const difficulty = useGameStore(difficultyOf);
@@ -91,33 +111,54 @@ function BriefingView() {
   const timer = first ? cardSeconds(difficulty, first) : null;
   const arrival = useGameStore((s) => s.arrival);
   const weather = useGameStore((s) => s.weather);
+  const refill = useGameStore((s) => s.state.refill);
+  const day = useGameStore((s) => s.state.sol);
   const chapter = chapterForMission(mission.id);
   const camp = campOf(mission.id);
   // Boss: fewer buttons. Story lines play like radio calls and move on by themselves (Space is faster).
   // A party guest's game follows the host's, so only the host (or a solo player) runs the clock.
   const guest = useParty((s) => s.status === 'playing' && !s.isHost);
-  const lineMs = onChallenge ? 0 : Math.max(3400, pages[page].line.length * 62);
-  useEffect(() => {
-    if (onChallenge || guest) return;
-    const id = window.setTimeout(nextPage, lineMs);
-    return () => window.clearTimeout(id);
-  }, [page, onChallenge, guest, lineMs, nextPage]);
+  // "Read at my own pace" (Settings) switches the clock off; the mouse over the card or a held key pauses it.
+  const ownPace = useSettings((s) => s.ownPace);
+  const keyHeld = useKeyHeld();
+  const paused = mouseOver || keyHeld;
+  const lineMs = onChallenge || guest || ownPace ? 0 : lineTime(pages[page].line);
+  useAutoAdvance(`${mission.id}-${page}`, lineMs, paused, nextPage);
 
   return (
-    <>
+    <CardBody
+      footer={
+        <>
+          <button ref={primary} type="button" onClick={nextPage} className={`btn-primary ${onChallenge ? 'pulse-soft' : ''}`}>
+            {onChallenge ? 'Start mission' : 'Next'} <kbd className="key">Space</kbd>
+          </button>
+          {!onChallenge && (
+            <button type="button" onClick={skip} className="min-h-11 font-mono text-xs uppercase tracking-[0.14em] text-ink-faint underline-offset-4 hover:text-ink hover:underline">
+              Skip story
+            </button>
+          )}
+          <span className="ml-auto font-mono text-sm text-ink-faint">
+            {page + 1} / {pages.length + 1}
+          </span>
+        </>
+      }
+    >
       {arrival && page === 0 && <ArrivalReport result={arrival} />}
+      {refill && page === 0 && <RefillReport refill={refill} />}
       {weather && page === 0 && <WeatherReport {...weather} />}
       {mission.id === 8 && page === 0 && <LatestDonkiEvent />}
       {camp && page === 0 && <CampReport name={camp.place.name} dose={campRadiation(camp.rank, camp.place.heightKm)} />}
       {chapter && (
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-sun">
-          Chapter {String(chapter.id).padStart(2, '0')} · {chapter.title} · {chapter.missions.indexOf(mission.id) + 1} of {chapter.missions.length}
+          Chapter {chapter.id} · {chapter.title} · {chapter.missions.indexOf(mission.id) + 1} of {chapter.missions.length}
         </p>
       )}
       <p className="eyebrow">
-        Mission {mission.id} · Day {mission.day} · {mission.subtitle}
+        Mission {missionNumber(mission.id)} · {dayWord(mission.world)} {day} · {mission.subtitle}
       </p>
       <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">{mission.title}</h2>
+      {/* Said once, on the first Mars mission. */}
+      {mission.id === ORDERS.mars[0] && page === 0 && <p className="mt-1 text-base text-ink-soft">On Mars we count sols. A sol is a Mars day.</p>}
       {onChallenge ? (
         <>
           <p className="mt-2 text-lg">
@@ -138,27 +179,28 @@ function BriefingView() {
       ) : (
         <div key={page} className="rise-in">
           <BriefingLine speaker={pages[page].speaker} line={pages[page].line} />
-          {!guest && (
+          {lineMs > 0 && (
             <div aria-hidden className="mt-3 h-0.5 overflow-hidden bg-white/10">
-              <div className="brief-bar h-full bg-sun/70" style={{ animationDuration: `${lineMs}ms` }} />
+              <div className="brief-bar h-full bg-sun/70" style={{ animationDuration: `${lineMs}ms`, animationPlayState: paused ? 'paused' : 'running' }} />
             </div>
           )}
         </div>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button ref={primary} type="button" onClick={nextPage} className={`btn-primary ${onChallenge ? 'pulse-soft' : ''}`}>
-          {onChallenge ? 'Start mission' : 'Next'} <kbd className="key">Space</kbd>
-        </button>
-        {!onChallenge && (
-          <button type="button" onClick={skip} className="font-mono text-xs uppercase tracking-[0.14em] text-ink-faint underline-offset-4 hover:text-ink hover:underline">
-            Skip story
-          </button>
-        )}
-        <span className="ml-auto font-mono text-sm text-ink-faint">
-          {String(page + 1).padStart(2, '0')} / {String(pages.length + 1).padStart(2, '0')}
-        </span>
-      </div>
-    </>
+    </CardBody>
+  );
+}
+
+/** The supply drop at the start of a mission: what it added to the gauges this mission needs. */
+function RefillReport({ refill }: { refill: Partial<Gauges> }) {
+  const added = GAUGE_IDS.filter((id) => refill[id]).map((id) => `${GAUGE_LABEL[id]} ${signed(refill[id]!)}`);
+  if (added.length === 0) return null;
+  return (
+    <p className="mb-3 flex items-start gap-2 rounded-btn border border-ok/40 bg-ok/[0.06] px-3 py-2 text-base">
+      <GainIcon className="mt-1 shrink-0 text-ok" />
+      <span>
+        <b className="font-display">Supply drop:</b> {added.join(' · ')}. Now this mission is in reach.
+      </span>
+    </p>
   );
 }
 
@@ -186,7 +228,7 @@ function WeatherReport({ level, status, effects }: { level: string; status: stri
       <SignalIcon className="mt-0.5 shrink-0 text-warn" />
       <span>
         <b className="font-display">Space weather: {level.toLowerCase()}</b> ({source}).{' '}
-        {effects.length === 0 ? 'No extra effect on the base.' : effects.map(effectText).join(' · ')}
+        {effects.length === 0 ? 'No extra effect on the base.' : effects.map((e) => effectText(e)).join(' · ')}
       </span>
     </p>
   );
@@ -229,6 +271,8 @@ function BriefRow({ icon, label, children }: { icon: ReactNode; label: string; c
 
 function ChoosingView({ event }: { event: GameEvent }) {
   const difficulty = useGameStore(difficultyOf);
+  const state = useGameStore((s) => s.state);
+  const mission = useGameStore((s) => s.mission);
   const choose = useGameStore((s) => s.choose);
   const timeout = useGameStore((s) => s.timeout);
   const seconds = cardSeconds(difficulty, event);
@@ -240,7 +284,7 @@ function ChoosingView({ event }: { event: GameEvent }) {
   useEffect(() => () => useCardTimer.setState({ left: null, total: null }), []);
   const speaker = SPEAKERS[event.speaker];
   return (
-    <>
+    <CardBody>
       {seconds !== null && left !== null && (
         <div className="lg:hidden">
           <TimerBar left={left} total={seconds} />
@@ -262,6 +306,9 @@ function ChoosingView({ event }: { event: GameEvent }) {
             <ChoiceButton
               choice={choice}
               index={i}
+              preview={previewChoice(state, choice, mission)}
+              world={mission.world}
+              safeDefault={seconds !== null && choice.id === defaultChoiceOf(event)}
               onPick={() => {
                 sfx.click();
                 choose(choice.id);
@@ -270,7 +317,7 @@ function ChoosingView({ event }: { event: GameEvent }) {
           </li>
         ))}
       </ol>
-    </>
+    </CardBody>
   );
 }
 
@@ -297,41 +344,67 @@ function useCountdown(seconds: number | null, onExpire: () => void): number | nu
 
 // ---- Result, then mission complete ----
 
+const VERDICT: Record<Verdict, { text: string; box: string; dot: string }> = {
+  good: { text: '✓ Good call · objective on track', box: 'border-ok/60 text-ok', dot: 'decision-good bg-ok' },
+  risky: { text: '○ Risky · objective at risk', box: 'border-warn/60 text-warn', dot: 'bg-warn' },
+  missed: { text: '✗ Objective missed', box: 'border-warn/60 text-warn', dot: 'bg-warn' },
+  // Neutral: the player did not choose, so there is nothing to praise.
+  timeout: { text: 'Time ran out', box: 'border-line-strong text-ink', dot: 'bg-ink-soft' },
+};
+
 function OutcomeView({ event, outcome }: { event: GameEvent; outcome: ChoiceOutcome }) {
   const state = useGameStore((s) => s.state);
   const mission = useGameStore((s) => s.mission);
   const solReports = useGameStore((s) => s.solReports);
   const next = useGameStore((s) => s.next);
   // A correct decision keeps the mission objective on track: a "verified" sound and a green light.
-  // Otherwise a short warning and an amber light (Boss, 15 Nov).
-  const good = scoreMission(state, mission).objectiveMet;
+  // Otherwise a short warning and an amber light (Boss, 15 Nov). The days still to pass are counted in.
+  const verdict = verdictOf(state, mission);
+  const good = verdict === 'good';
   useEffect(() => {
     if (good) sfx.verified();
     else sfx.warning();
   }, [outcome]); // eslint-disable-line react-hooks/exhaustive-deps
-  const primary = usePrimaryFocus(state.phase);
+  // The card is hidden while the Ripple plays, so the button takes the focus again after it.
+  const rippleOpen = useGameStore((s) => s.rippleOpen);
+  const primary = usePrimaryFocus(`${state.phase}-${rippleOpen}`);
+  const over = state.phase === 'complete' || state.phase === 'paused';
   const choice = event.choices.find((c) => c.id === outcome.choiceId);
   if (!choice) return null;
 
-  const over = state.phase === 'complete' || state.phase === 'paused';
   const changes = GAUGE_IDS.map((id) => ({ id, delta: Math.round(outcome.after[id]) - Math.round(outcome.before[id]) })).filter(
     (c) => c.delta !== 0,
   );
   const lastEvent = state.eventIndex >= mission.eventIds.length - 1;
-  const nextLabel = solsToPass(state, mission) > 0 ? `End sol ${state.sol}` : lastEvent ? 'Finish mission' : 'Next event';
+  const nextLabel = solsToPass(state, mission) > 0 ? `End ${dayWord(mission.world).toLowerCase()} ${state.sol}` : lastEvent ? 'Finish mission' : 'Next event';
   // Only a risk with a dice roll can "come true"; the team's other risks are warnings shown on the card.
   const rolled = choice.risk && choice.riskChance;
 
   return (
-    <>
+    <CardBody
+      footer={
+        state.phase === 'outcome' ? (
+          <button ref={primary} type="button" onClick={next} className="btn-primary">
+            {nextLabel} <kbd className="key">Space</kbd>
+          </button>
+        ) : (
+          <EndActions primary={primary} />
+        )
+      }
+    >
       <p
         role="status"
-        className={`mb-2 inline-flex items-center gap-2 rounded-btn border px-3 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] ${good ? 'border-ok/60 text-ok' : 'border-warn/60 text-warn'}`}
+        className={`mb-2 inline-flex items-center gap-2 rounded-btn border px-3 py-1 font-mono text-xs font-bold uppercase tracking-[0.12em] ${VERDICT[verdict].box}`}
       >
-        <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${good ? 'decision-good bg-ok' : 'bg-warn'}`} />
-        {good ? '✓ Good call · objective on track' : '○ Risky · objective at risk'}
+        <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${VERDICT[verdict].dot}`} />
+        {over && good ? '✓ Good call · objective met' : VERDICT[verdict].text}
       </p>
-      <p className="eyebrow">{event.title} · You chose</p>
+      {/* The mission's result comes first, so nobody has to scroll to find their stars. */}
+      {state.phase === 'complete' && <Stars state={state} mission={mission} />}
+      {state.phase === 'paused' && <Paused />}
+      <p className={`eyebrow ${over ? 'mt-4' : ''}`}>
+        {event.title} · {outcome.timedOut ? 'The crew chose' : 'You chose'}
+      </p>
       <h2 className="mt-1 font-display text-xl font-bold tracking-tight">{choice.label}</h2>
       {outcome.timedOut && <Notice icon={<ClockIcon className="text-warn" />}>{outcome.message}</Notice>}
       <p className="mt-2 text-lg" aria-live="polite">
@@ -351,7 +424,7 @@ function OutcomeView({ event, outcome }: { event: GameEvent; outcome: ChoiceOutc
           <RiskIcon className="mt-1 shrink-0 text-warn" />
           {outcome.riskTriggered ? (
             <span>
-              <b>Risk came true:</b> {choice.risk}. {choice.riskEffects?.map(effectText).join(', ')}
+              <b>Risk came true:</b> {choice.risk}. {choice.riskEffects?.map((e) => effectText(e, mission.world)).join(', ')}
             </span>
           ) : (
             <span>
@@ -364,7 +437,7 @@ function OutcomeView({ event, outcome }: { event: GameEvent; outcome: ChoiceOutc
         <p className="mt-2 flex items-start gap-2">
           <ClockIcon className="mt-1 shrink-0 text-ink-soft" />
           <span>
-            <b>Next sol:</b> {outcome.scheduled.map((p) => effectText(p.effect)).join(', ')}
+            <b>Next {dayWord(mission.world).toLowerCase()}:</b> {outcome.scheduled.map((p) => effectText(p.effect, mission.world)).join(', ')}
           </span>
         </p>
       )}
@@ -372,8 +445,8 @@ function OutcomeView({ event, outcome }: { event: GameEvent; outcome: ChoiceOutc
         <p className="mt-2 flex items-start gap-2">
           <ClockIcon className="mt-1 shrink-0 text-ink-soft" />
           <span>
-            <b>This takes time:</b> {state.extraSols} more {state.extraSols === 1 ? 'sol passes' : 'sols pass'}, and the base
-            keeps using power, air and food.
+            <b>This takes time:</b> {moreDays(state.extraSols, mission.world)} {state.extraSols === 1 ? 'passes' : 'pass'}, and the
+            base keeps using power, air and food.
           </span>
         </p>
       )}
@@ -383,23 +456,10 @@ function OutcomeView({ event, outcome }: { event: GameEvent; outcome: ChoiceOutc
         </Notice>
       ))}
 
-      <InlineWhy event={event} />
-
-      {over && solReports.length > 0 && <SolSummary reports={solReports} />}
-      {state.phase === 'complete' && <Stars state={state} mission={mission} />}
-      {state.phase === 'complete' && <ScienceCard event={event} />}
-      {state.phase === 'paused' && <Paused />}
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        {state.phase === 'outcome' ? (
-          <button ref={primary} type="button" onClick={next} className="btn-primary">
-            {nextLabel} <kbd className="key">Space</kbd>
-          </button>
-        ) : (
-          <EndActions primary={primary} />
-        )}
-      </div>
-    </>
+      {over && solReports.length > 0 && <SolSummary reports={solReports} world={mission.world} />}
+      {/* The science shows once: as "Why?" after the choice, then as the unlocked card at the end. */}
+      {state.phase === 'complete' ? <ScienceCard event={event} /> : <InlineWhy event={event} />}
+    </CardBody>
   );
 }
 
@@ -498,22 +558,25 @@ function CampReport({ name, dose }: { name: string; dose: number }) {
     <p className="mb-3 flex items-start gap-2 rounded-btn border border-line px-3 py-2 text-base">
       <RocketIcon className="mt-1 shrink-0 text-sun" />
       <span>
-        <b className="font-display">The rover drives the crew to {name}.</b> Higher up, less air shields you: Radiation dose +{dose}{' '}
+        <b className="font-display">The rover drives the crew to {name}.</b> Higher up, less air shields you: Radiation +{dose}{' '}
         each sol.
       </span>
     </p>
   );
 }
 
-function SolSummary({ reports }: { reports: SolReport[] }) {
+function SolSummary({ reports, world }: { reports: SolReport[]; world?: 'moon' | 'mars' }) {
   return (
     <div className="mt-3 space-y-1.5 rounded-btn border border-line bg-space-950/40 p-3 text-sm">
       {reports.map((report) => (
         <div key={report.sol}>
           <p className="text-ink">
-            <b className="font-mono text-white">SOL {report.sol - 1} OVER.</b> Daily use:{' '}
+            <b className="font-mono uppercase text-white">
+              {dayWord(world)} {report.sol - 1} over.
+            </b>{' '}
+            Daily use:{' '}
             {GAUGE_IDS.map((id) => `${GAUGE_LABEL[id]} ${signed(-report.drain[id])}`).join(' · ')}
-            {report.radiation ? ` · Thin air: Radiation dose ${signed(report.radiation)}` : ''}
+            {report.radiation ? ` · Thin air: Radiation ${signed(report.radiation)}` : ''}
           </p>
           {report.arrived.length > 0 && (
             <p className="text-ink">Arrived: {report.arrived.map((p) => effectText(p.effect)).join(', ')}</p>

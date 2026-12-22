@@ -9,7 +9,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { WORLD_NAME, missionById, worldOf } from '../../data/content';
 import { HOP, HOP_FLARE, hopFlareChance } from '../../engine/hop';
 import { FLARE_WEIGHT } from '../../engine/spaceWeather';
-import { HopScene, useHopHud } from '../../scene/hop/HopScene';
+import { HopScene } from '../../scene/lazy';
+import { useHopHud } from '../../store/hopHud';
 import { useCan3D } from '../../scene/space/webgl';
 import { GRAVITY } from '../../scene/walk/layout';
 import { outpostBefore, outpostOfMission } from '../../scene/walk/objective';
@@ -183,7 +184,7 @@ function FlarePanel({ left, level }: { left: number; level: string }) {
       <p className="flex items-center gap-2 font-display text-lg font-bold text-warn">
         <StateIcon state="critical" /> Solar flare warning
       </p>
-      <p className="text-sm text-ink">Land within {Math.ceil(left)} s, or the crew takes a radiation dose.</p>
+      <p className="text-sm text-ink">Land within {Math.ceil(left)} s, or the crew takes radiation.</p>
       <div aria-hidden className="mt-2 h-1 overflow-hidden bg-white/10">
         <div className="h-full bg-warn" style={{ width: `${(left / HOP_FLARE.deadline) * 100}%` }} />
       </div>

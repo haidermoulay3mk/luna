@@ -7,6 +7,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { Box3, NormalBlending, Vector3, type Group, type Material, type Mesh } from 'three';
 import { SpaceReflections } from './flight/FlightScene';
+import { SHOTS } from './shared';
 import { makeRockGeometry, Rocket } from './space/Craft';
 import { SparkBurst, type SparkTrigger } from './space/Fx';
 import { Planet } from './space/Planet';
@@ -14,11 +15,6 @@ import { Sky } from './space/Sky';
 import { DPR, watchContextLoss } from './space/webgl';
 
 /** When each shot starts (seconds) and the whole length. */
-export const SHOTS = { launch: 0, cruise: 4, dodge: 8.5, mars: 12, touchdown: 15.6, end: 17 } as const;
-export const TRAILER_SECONDS = SHOTS.end;
-export const SHOT_CAPTION = (t: number) =>
-  t < SHOTS.cruise ? 'Lift-off from the Moon' : t < SHOTS.dodge ? 'Through the debris' : t < SHOTS.mars ? 'Dodging asteroids' : 'Landing on Mars';
-
 const PLANET_R = 60;
 const ROCKS = 28;
 /** Times when a piece of debris strikes the hull. */

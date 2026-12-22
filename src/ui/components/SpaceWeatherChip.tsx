@@ -16,8 +16,8 @@ export const RISK_TONE: Record<RiskLevel, string> = { LOW: 'text-ok', MODERATE: 
 export const RISK_WORD: Record<RiskLevel, string> = { LOW: 'Low', MODERATE: 'Moderate', HIGH: 'High' };
 const IN_GAME: Record<RiskLevel, string> = {
   LOW: 'Solar flare warnings are rare during flights, and storm missions start normally.',
-  MODERATE: 'Solar flare warnings come more often during flights, and storm missions start with Radiation dose +5.',
-  HIGH: 'Solar flare warnings come often during flights, and storm missions start with Radiation dose +10 and Power −5.',
+  MODERATE: 'Solar flare warnings come more often during flights, and storm missions start with Radiation +5.',
+  HIGH: 'Solar flare warnings come often during flights, and storm missions start with Radiation +10 and Power −5.',
 };
 
 /** The honest DataTag for the space weather on screen right now. */

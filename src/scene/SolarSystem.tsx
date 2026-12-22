@@ -22,25 +22,13 @@ import earthUrl from '../assets/earth-1k.jpg';
 import jupiterUrl from '../assets/jupiter-1k.jpg';
 import marsUrl from '../assets/mars-color-2k.jpg';
 import moonUrl from '../assets/moon-color-2k.jpg';
-import planetsJson from '../data/planets.json';
 import { usePrefersReducedMotion } from '../ui/hooks';
-import { MeshCounter, SceneBoundary, SceneFallback } from './MoonbaseScene';
+import { PLANETS, STATUS_TEXT, systemControls, type Planet, type PlanetStatus } from './shared';
+import { SceneBoundary } from './shell';
 import { NOISE_GLSL, Sky, getSunTexture } from './space/Sky';
-import { DPR, FpsWatch, isLowPowerDevice, useCan3D, watchContextLoss } from './space/webgl';
+import { FpsWatch, MeshCounter } from './space/tools';
+import { DPR, isLowPowerDevice, watchContextLoss } from './space/webgl';
 import { AsteroidBelt, Atmosphere, OrbitTrails, SelectionRing, SunCorona, SystemComet } from './space/SystemFx';
-
-export interface Planet {
-  id: string;
-  name: string;
-  orbitYears: number;
-  kind: 'rocky' | 'gas' | 'ice' | 'moon';
-  visited: 'home' | 'humans' | 'robots';
-  world?: 'moon' | 'mars';
-  facts: string[];
-  whyNot: string;
-  sourceId: string;
-}
-export const PLANETS = planetsJson as Planet[];
 
 /** Display layout (not to scale): orbit radius and globe size in scene units. */
 const LAYOUT: Record<string, { orbit: number; size: number; start: number }> = {
@@ -58,18 +46,11 @@ const SUN_SIZE = 7;
 /** Seconds for Earth to go once around the Sun on screen. Every other planet keeps the real ratio. */
 const EARTH_LOOP_SECONDS = 90;
 
-export type PlanetStatus = 'missions' | 'locked' | 'noCrew' | 'home';
-
-/** Commands for the zoom buttons. */
-export const systemControls = { zoom: (_f: number) => {}, reset: () => {} };
-
 /** Where each body is right now (updated every frame), so the camera can follow it. */
 const positions = new Map<string, Vector3>();
 
 export function SolarSystem(props: { selected: string | null; onSelect: (id: string) => void; status: (p: Planet) => PlanetStatus }) {
-  const webgl = useCan3D();
   const [lowPower] = useState(isLowPowerDevice);
-  if (!webgl) return <SceneFallback text="This device can't show the 3D Solar System. Use the list instead." />;
   return (
     <SceneBoundary>
       <Canvas
@@ -295,12 +276,6 @@ function Planets({ selected, onSelect, status }: { selected: string | null; onSe
   );
 }
 
-export const STATUS_TEXT: Record<PlanetStatus, string> = {
-  missions: 'Missions here',
-  locked: 'Missions open later',
-  noCrew: 'No crew can go yet',
-  home: 'Home',
-};
 const STATUS_COLOR: Record<PlanetStatus, string> = { missions: '#7cf0ff', locked: '#8e96a8', noCrew: '#5c6475', home: '#4ade80' };
 
 /** Saturn's rings: a flat ring with soft gaps, drawn by a shader. It follows Saturn every frame. */

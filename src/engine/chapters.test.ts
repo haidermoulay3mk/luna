@@ -63,7 +63,7 @@ describe('B1: six chapters of three missions', () => {
     const links = sources.map((s) => s.url).filter((u) => /nasa\.gov/.test(u) && /(moonbase|eclss|moon-water|growing-plants|dust-shield|rovers|shadows|protect-astronauts|propagation|seismic|moonquakes|spacesuits|meteoroid|solar-storms-and-flares|fitness|spacewalking)/.test(u));
     expect(new Set(links).size).toBe(16);
     expect(EVENTS_BY_ID.get('m12e1')!.why.text.toLowerCase()).not.toContain('oxygen');
-    expect(EVENTS_BY_ID.get('m1e1')!.why.text).toContain('other power sources for the long lunar night');
+    expect(EVENTS_BY_ID.get('m1e1')!.why.text).toContain('other power sources for the long Moon night');
   });
 
   it('flights only from space: Gateway → Moon base and Mars orbit → base; the rover drives up the camps', () => {

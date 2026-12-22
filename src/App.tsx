@@ -7,11 +7,13 @@
 import { Component, useEffect, type ReactNode } from 'react';
 import { trackView } from './engine/campaign';
 import { isOlympusEnding } from './engine/scoring';
+import { useGfx } from './scene/space/webgl';
 import { useGameStore, type Screen } from './store/gameStore';
 import { useSettings } from './store/settings';
 import { DemoJump } from './ui/components/DemoJump';
 import { SoundToggle } from './ui/components/Dialog';
 import { MapBackdrop } from './ui/components/MapBackdrop';
+import { No3DNotice } from './ui/components/No3D';
 import { ClickFx, ScreenWipe } from './ui/components/MotionFx';
 import { StartGate } from './ui/components/StartGate';
 import { ChapterComplete } from './ui/screens/ChapterComplete';
@@ -34,6 +36,7 @@ export function App() {
     document.documentElement.classList.toggle('lite', lite);
   }, [lite]);
   const screen = useShownScreen();
+  useGfx((s) => s.checks); // "Try 3D again" can change what every screen shows: draw them again
   usePartyCleanup();
   return (
     <StartGate>
@@ -46,6 +49,7 @@ export function App() {
       <ScreenWipe screen={screen} />
       <PartyBar />
       <DemoJump />
+      <No3DNotice />
     </StartGate>
   );
 }

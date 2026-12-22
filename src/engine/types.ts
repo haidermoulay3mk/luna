@@ -161,6 +161,10 @@ export interface MissionState {
    * overhead). Missing means 0.
    */
   radiationPerSol?: number;
+  /** The timer ran out on a card in this mission: it can still earn 1 star, but no more. */
+  timedOut?: boolean;
+  /** What the supply drop at the start added to each gauge (only the gauges this mission's goal needs). */
+  refill?: Partial<Gauges>;
 }
 
 export interface RescueReport {

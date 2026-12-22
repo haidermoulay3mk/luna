@@ -10,13 +10,14 @@ import { CHAPTERS } from '../../data/content';
 import { trackView } from '../../engine/campaign';
 import { olympusEnding, totalChapterStars } from '../../engine/chapters';
 import { isOlympusEnding, type OlympusEnding } from '../../engine/scoring';
-import { CrewInScene, useMyBand } from '../../net/CrewInScene';
+import { useMyBand } from '../../net/myBand';
+import { CrewInScene, WalkScene } from '../../scene/lazy';
+import { LIT_BY_TIER } from '../../scene/shared';
 import { useCan3D } from '../../scene/space/webgl';
-import { LIT_BY_TIER } from '../../scene/walk/Olympus';
-import { WalkScene } from '../../scene/walk/WalkScene';
 import { ROCKET_SITE, SUMMIT_SITE } from '../../scene/walk/objective';
 import { useGameStore } from '../../store/gameStore';
 import { useWalk } from '../../store/walk';
+import { progressOf } from '../countTo';
 import { usePrefersReducedMotion } from '../hooks';
 import { ControlsHint, InteractPrompt, ObjectivePanel, TouchPad } from '../components/WalkHud';
 import { Frame, PrimaryButton } from '../components/deck';
@@ -79,7 +80,7 @@ export function Board() {
         <p className="hud mt-[18vh] px-5 py-2 font-title text-xl uppercase tracking-[0.14em] text-sun">Lift-off · Moonbase Horizon → Mars</p>
       ) : (
         <>
-          <ObjectivePanel index="C4" title="Launch to Mars" line={ROCKET_SITE.line} x={ROCKET_SITE.x} z={ROCKET_SITE.z} className="pointer-events-auto w-full max-w-[640px]" />
+          <ObjectivePanel title="Launch to Mars" line={ROCKET_SITE.line} x={ROCKET_SITE.x} z={ROCKET_SITE.z} className="pointer-events-auto w-full max-w-[640px]" />
           <div className="flex w-full max-w-[640px] flex-col gap-2">
             <InteractPrompt onUse={use} />
             <ControlsHint className="pointer-events-auto self-center" />
@@ -121,7 +122,7 @@ export function Summit() {
     const start = performance.now();
     const length = reduced ? 1 : phase === 'flag' ? 2500 : 4000;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / length);
+      const t = progressOf(now, start, length);
       if (phase === 'flag') setFlag(Math.max(0.02, t));
       else setLights(t);
       if (t < 1) raf.current = requestAnimationFrame(tick);
@@ -170,7 +171,7 @@ export function Summit() {
     >
       {phase === 'walk' ? (
         <>
-          <ObjectivePanel index="C6" title="The summit" line={SUMMIT_SITE.line} x={SUMMIT_SITE.x} z={SUMMIT_SITE.z} className="pointer-events-auto w-full max-w-[640px]" />
+          <ObjectivePanel title="The summit" line={SUMMIT_SITE.line} x={SUMMIT_SITE.x} z={SUMMIT_SITE.z} className="pointer-events-auto w-full max-w-[640px]" />
           <div className="flex w-full max-w-[640px] flex-col gap-2">
             <InteractPrompt onUse={use} />
             <ControlsHint className="pointer-events-auto self-center" />
@@ -181,7 +182,7 @@ export function Summit() {
         <>
           <p className="hud mt-[14vh] px-5 py-2 font-title text-xl uppercase tracking-[0.12em] text-sun">First light on Olympus</p>
           {phase === 'done' && (
-            <Frame index="★" label="Olympus Station" className="pointer-events-auto w-full max-w-md" bodyClassName="flex flex-col gap-3 p-4">
+            <Frame label="Olympus Station" className="pointer-events-auto w-full max-w-md" bodyClassName="flex flex-col gap-3 p-4">
               <p className="text-lg">
                 <span className="hud-value">{lit}</span> of 5 station modules lit. The crew planted the flag on the caldera rim.
               </p>

@@ -45,7 +45,7 @@
             "delta": -15
           }
         ],
-        "result": "Warm light fills the habitat windows as the heaters hum on.",
+        "result": "Warm light fills the habitat, the crew's home, as the heaters hum on.",
         "sceneCue": {
           "module": "habitat",
           "anim": "windowsWarm"
@@ -74,7 +74,7 @@
       }
     ],
     "why": {
-      "text": "NASA's Moon base plans use solar arrays, plus other power sources for the long lunar night.",
+      "text": "NASA's Moon base plans use solar panels, plus other power sources for the long Moon night.",
       "sourceId": "nasa-moonbase-systems"
     }
   },
@@ -92,8 +92,8 @@
       {
         "id": "m1e2a",
         "label": "Tilt panels toward the Sun",
-        "benefit": "Power +15 next sol",
-        "cost": "Takes 1 more sol",
+        "benefit": "Power +15 next day",
+        "cost": "Takes 1 more day",
         "effects": [
           {
             "target": "power",
@@ -234,7 +234,7 @@
       }
     ],
     "why": {
-      "text": "NASA uses life-support systems to provide oxygen, remove carbon dioxide, and maintain safe air inside spacecraft.",
+      "text": "NASA uses life-support systems to provide oxygen, remove carbon dioxide (the gas we breathe out), and keep the air safe inside spacecraft.",
       "sourceId": "nasa-life-support"
     }
   },
@@ -244,7 +244,7 @@
     "title": "Filter Change",
     "speaker": "nova",
     "draft": true,
-    "line": "The carbon dioxide filter is clogging up. The air is getting stale.",
+    "line": "The filter for carbon dioxide, the gas we breathe out, is clogging up. The air is getting stale.",
     "context": "Life support must remove the carbon dioxide the crew breathes out. A clogged filter needs fixing.",
     "urgent": false,
     "focus": "oxygen",
@@ -253,7 +253,7 @@
         "id": "m2e2a",
         "label": "Replace the filter",
         "benefit": "Oxygen +15",
-        "cost": "Supplies −1",
+        "cost": "Spare parts −1",
         "effects": [
           {
             "target": "oxygen",
@@ -274,7 +274,7 @@
         "id": "m2e2b",
         "label": "Clean and reuse it",
         "benefit": "Oxygen +10",
-        "cost": "Takes 1 more sol",
+        "cost": "Takes 1 more day",
         "effects": [
           {
             "target": "oxygen",
@@ -331,7 +331,7 @@
       {
         "id": "m4e1a",
         "label": "Grow more plants",
-        "benefit": "Food +20 next sol (more food later)",
+        "benefit": "Food +20 next day (more food later)",
         "cost": "Water −15, Power −15",
         "risk": "Water and electricity may run low.",
         "effects": [
@@ -358,7 +358,7 @@
       {
         "id": "m4e1b",
         "label": "Grow fewer plants",
-        "benefit": "Food +10 next sol, and it saves resources",
+        "benefit": "Food +10 next day, and it saves resources",
         "cost": "Water −5, Power −5",
         "risk": "Less food is produced.",
         "effects": [
@@ -386,7 +386,7 @@
         "id": "m4e1c",
         "label": "Reduce the lighting time",
         "benefit": "Power +10 (saved)",
-        "cost": "Takes 1 more sol",
+        "cost": "Takes 1 more day",
         "risk": "Plants may grow more slowly.",
         "effects": [
           {
@@ -406,7 +406,7 @@
       }
     ],
     "why": {
-      "text": "NASA has grown vegetables aboard the International Space Station using LED lights, water, and nutrients.",
+      "text": "NASA has grown vegetables aboard the International Space Station using LED lights, water, and plant food.",
       "sourceId": "nasa-plants-in-space"
     }
   },
@@ -425,7 +425,7 @@
         "id": "m4e2a",
         "label": "Repair the recycler",
         "benefit": "Water +15",
-        "cost": "Supplies −1",
+        "cost": "Spare parts −1",
         "effects": [
           {
             "target": "water",
@@ -467,7 +467,7 @@
         "id": "m4e2c",
         "label": "Water the plants less",
         "benefit": "Water +10",
-        "cost": "Food −10 next sol",
+        "cost": "Food −10 next day",
         "effects": [
           {
             "target": "water",
@@ -504,7 +504,7 @@
       {
         "id": "m5e1a",
         "label": "Use a cleaning robot",
-        "benefit": "Power +15 next sol (cleaner panels)",
+        "benefit": "Power +15 next day (cleaner panels)",
         "cost": "Power −10 now",
         "risk": "The robot uses valuable electricity.",
         "effects": [
@@ -527,8 +527,8 @@
       {
         "id": "m5e1b",
         "label": "Send an astronaut to clean",
-        "benefit": "Power +25 next sol (clean panels)",
-        "cost": "Takes 2 more sols, Supplies −1",
+        "benefit": "Power +25 next day (clean panels)",
+        "cost": "Takes 2 more days, Spare parts −1",
         "risk": "The astronaut needs extra equipment and protection.",
         "effects": [
           {
@@ -555,7 +555,7 @@
         "id": "m5e1c",
         "label": "Wait and save electricity",
         "benefit": "Power +10 now (saved)",
-        "cost": "Takes 1 more sol",
+        "cost": "Takes 1 more day",
         "risk": "The dusty panels continue producing less power.",
         "effects": [
           {
@@ -594,7 +594,7 @@
         "id": "m5e2a",
         "label": "Clean suits before entering",
         "benefit": "Health +10",
-        "cost": "Takes 1 more sol",
+        "cost": "Takes 1 more day",
         "effects": [
           {
             "target": "health",
@@ -655,7 +655,7 @@
       }
     ],
     "why": {
-      "text": "Lunar dust can stick to equipment and reduce the performance of solar panels.",
+      "text": "Moon dust can stick to equipment and reduce the performance of solar panels.",
       "sourceId": "nasa-lunar-dust"
     }
   },
@@ -664,7 +664,7 @@
     "missionId": 8,
     "title": "Radiation Shelter",
     "speaker": "nova",
-    "line": "Commander, high-energy particles from the Sun may reach our base. The crew needs extra protection.",
+    "line": "Commander, tiny, fast particles from the Sun may reach our base. The crew needs extra protection.",
     "context": "A solar storm is approaching the Moon. The crew moves into the shelter whatever you choose. You decide how to prepare it.",
     "urgent": false,
     "spaceWeatherLinked": true,
@@ -673,8 +673,8 @@
       {
         "id": "m8e1a",
         "label": "Add water shielding",
-        "benefit": "Radiation dose −20 (shelter + water walls)",
-        "cost": "Takes 2 more sols, Supplies −1",
+        "benefit": "Radiation −20 (shelter + water walls)",
+        "cost": "Takes 2 more days, Spare parts −1",
         "risk": "Other preparations are delayed.",
         "effects": [
           {
@@ -699,8 +699,8 @@
       {
         "id": "m8e1b",
         "label": "Move extra supplies inside",
-        "benefit": "Radiation dose −10 now, −10 next sol (the crew can stay inside longer)",
-        "cost": "Supplies −2, takes 1 more sol",
+        "benefit": "Radiation −10 now, −10 next day (the crew can stay inside longer)",
+        "cost": "Spare parts −2, takes 1 more day",
         "risk": "Fewer supplies are available elsewhere.",
         "effects": [
           {
@@ -730,8 +730,8 @@
       {
         "id": "m8e1c",
         "label": "Shut down research equipment",
-        "benefit": "Power +15 for the shelter, Radiation dose −10",
-        "cost": "Takes 1 more sol, Morale −5",
+        "benefit": "Power +15 for the shelter, Radiation −10",
+        "cost": "Takes 1 more day, Morale −5",
         "risk": "Research activities stop.",
         "effects": [
           {
@@ -759,7 +759,7 @@
       }
     ],
     "why": {
-      "text": "Solar storms can send high-energy particles toward the Moon. NASA studies protective shelters and materials such as water and stored supplies to help shield astronauts.",
+      "text": "Solar storms can send tiny, fast particles toward the Moon. NASA studies protective shelters and materials such as water and stored supplies to help shield astronauts.",
       "sourceId": "nasa-solar-storms-moon"
     }
   },
@@ -778,7 +778,7 @@
       {
         "id": "m8e2a",
         "label": "Bring them in now",
-        "benefit": "Radiation dose −10",
+        "benefit": "Radiation −10",
         "cost": "Solar −10 (the panel stays broken)",
         "effects": [
           {
@@ -800,7 +800,7 @@
         "id": "m8e2b",
         "label": "Finish the repair fast",
         "benefit": "Solar +15",
-        "cost": "Radiation dose +15",
+        "cost": "Radiation +15",
         "effects": [
           {
             "target": "solar",
@@ -840,7 +840,7 @@
       }
     ],
     "why": {
-      "text": "The Moon has no global magnetic field and no thick atmosphere, so solar particles reach the surface. Shelter and mass, like soil or water, help block radiation.",
+      "text": "The Moon has no magnetic shield around it and no thick atmosphere, so solar particles reach the surface. Shelter and mass, like soil or water, help block radiation.",
       "sourceId": "TODO_VERIFY"
     }
   },
@@ -944,7 +944,7 @@
         "id": "m14e2a",
         "label": "Follow the emergency checklist",
         "benefit": "Life Support +10",
-        "cost": "Takes 1 more sol",
+        "cost": "Takes 1 more day",
         "effects": [
           {
             "target": "life",
@@ -1015,7 +1015,7 @@
     "title": "First Light",
     "speaker": "aster",
     "line": "Commander, we have enough energy to start only a few systems. Which ones come first?",
-    "context": "The batteries don't have enough power for everything. The crew needs electricity for lighting, heating, and essential equipment.",
+    "context": "The batteries don't have enough power for everything. The crew needs electricity for lights, heating, and the most important equipment.",
     "urgent": false,
     "focus": "battery",
     "choices": [
@@ -1055,7 +1055,7 @@
             "delta": -15
           }
         ],
-        "result": "Warm light fills the habitat windows as the heaters hum on.",
+        "result": "Warm light fills the habitat, the crew's home, as the heaters hum on.",
         "sceneCue": {
           "module": "habitat",
           "anim": "windowsWarm"
@@ -1142,7 +1142,7 @@
       },
       {
         "id": "mars2e1c",
-        "label": "Delay nonessential research",
+        "label": "Delay extra research",
         "benefit": "Battery +15",
         "cost": "Morale −15 (no science today)",
         "effects": [
@@ -1248,7 +1248,7 @@
       }
     ],
     "why": {
-      "text": "Astronauts have successfully grown lettuce and other plants aboard the International Space Station using special lighting, water, and nutrients.",
+      "text": "Astronauts have successfully grown lettuce and other plants aboard the International Space Station using special lighting, water, and plant food.",
       "sourceId": "nasa-plants-in-space"
     }
   },
@@ -1334,7 +1334,7 @@
       }
     ],
     "why": {
-      "text": "NASA's InSight lander experienced major power losses as dust accumulated on its solar panels. Its daily energy production dropped from about 5,000 to 500 watt-hours by 2022.",
+      "text": "NASA's InSight lander experienced major power losses as dust built up on its solar panels. Its daily energy production dropped from about 5,000 to 500 watt-hours by 2022. (Watt-hours measure energy.)",
       "sourceId": "nasa-insight-solar-power"
     }
   },
@@ -1343,8 +1343,8 @@
     "missionId": 108,
     "title": "Radiation Shelter",
     "speaker": "aster",
-    "line": "Commander, high-energy particles from the Sun may reach our base. The crew needs extra protection.",
-    "context": "Mars has no global magnetic field. The shelter protects the crew, but preparing it takes electricity and supplies.",
+    "line": "Commander, tiny, fast particles from the Sun may reach our base. The crew needs extra protection.",
+    "context": "Mars has no magnetic shield around the whole planet. The shelter protects the crew, but preparing it takes electricity and supplies.",
     "urgent": false,
     "spaceWeatherLinked": true,
     "focus": "shelter",
@@ -1352,7 +1352,7 @@
       {
         "id": "mars8e1a",
         "label": "Move into the shelter",
-        "benefit": "Radiation dose −15",
+        "benefit": "Radiation −15",
         "cost": "Battery −10",
         "effects": [
           {
@@ -1373,7 +1373,7 @@
       {
         "id": "mars8e1b",
         "label": "Shield with water containers",
-        "benefit": "Radiation dose −20",
+        "benefit": "Radiation −20",
         "cost": "Water −10, Morale −5",
         "effects": [
           {
@@ -1399,7 +1399,7 @@
         "id": "mars8e1c",
         "label": "Move supplies to the shelter",
         "benefit": "Spare parts +1 (kept safe)",
-        "cost": "Radiation dose +10",
+        "cost": "Radiation +10",
         "effects": [
           {
             "target": "spareParts",
@@ -1503,7 +1503,7 @@
       }
     ],
     "why": {
-      "text": "Space radiation is a major challenge for future human Mars missions. Solar storms can also interfere with spacecraft electronics and communications. The power shortage in this story is caused by the base's earlier energy problems.",
+      "text": "Space radiation is a major challenge for future human Mars missions. Solar storms can also upset spacecraft electronics and communications. The power shortage in this story is caused by the base's earlier energy problems.",
       "sourceId": "nasa-space-radiation"
     }
   },
@@ -1521,7 +1521,7 @@
         "id": "m3e1a",
         "label": "Send a rover to search",
         "benefit": "Water +20 (the rover maps possible ice)",
-        "cost": "Power −15, takes 2 more sols",
+        "cost": "Power −15, takes 2 more days",
         "risk": "The rover may not find usable ice.",
         "effects": [
           {
@@ -1547,7 +1547,7 @@
         "id": "m3e1b",
         "label": "Search a nearby crater",
         "benefit": "Water +15 (a possible water source)",
-        "cost": "Takes 2 more sols, Supplies −1",
+        "cost": "Takes 2 more days, Spare parts −1",
         "risk": "The crater may contain little or no ice.",
         "effects": [
           {
@@ -1563,7 +1563,7 @@
             "delta": -1
           }
         ],
-        "result": "The crew investigates a possible water source in the crater.",
+        "result": "The crew checks a possible water source in the crater.",
         "sceneCue": {
           "module": "recycler",
           "anim": "fill"
@@ -1593,7 +1593,7 @@
       }
     ],
     "why": {
-      "text": "NASA has confirmed water ice in permanently shadowed regions of the Moon. Scientists are studying whether this ice could support future astronauts.",
+      "text": "NASA has confirmed water ice in Moon craters that are always dark. Scientists are studying whether this ice could support future astronauts.",
       "sourceId": "nasa-moon-water"
     }
   },
@@ -1612,7 +1612,7 @@
         "label": "Keep driving forward",
         "benefit": "Morale +15 (the rover tries to cross)",
         "cost": "Power −10",
-        "risk": "Its wheels may lose traction or become stuck.",
+        "risk": "Its wheels may lose grip or become stuck.",
         "effects": [
           {
             "target": "morale",
@@ -1633,7 +1633,7 @@
         "id": "m6e1b",
         "label": "Find another route",
         "benefit": "Morale +10 (the rover avoids the rough ground)",
-        "cost": "Takes 2 more sols, Power −5",
+        "cost": "Takes 2 more days, Power −5",
         "risk": "The journey takes longer.",
         "effects": [
           {
@@ -1649,7 +1649,7 @@
             "delta": -5
           }
         ],
-        "result": "The rover turns away and avoids the difficult terrain.",
+        "result": "The rover turns away and avoids the difficult land.",
         "sceneCue": {
           "module": "rover",
           "anim": "detour"
@@ -1659,7 +1659,7 @@
         "id": "m6e1c",
         "label": "Send another rover",
         "benefit": "Morale +15 (a second rover helps)",
-        "cost": "Power −15, Supplies −1",
+        "cost": "Power −15, Spare parts −1",
         "risk": "More equipment and electricity are used.",
         "effects": [
           {
@@ -1683,7 +1683,7 @@
       }
     ],
     "why": {
-      "text": "NASA develops and tests lunar rover wheels and navigation systems to help vehicles travel across rough, dusty terrain.",
+      "text": "NASA develops and tests Moon rover wheels and steering to help vehicles travel across rough, dusty land.",
       "sourceId": "nasa-rover-testing"
     }
   },
@@ -1700,8 +1700,8 @@
       {
         "id": "m7e1a",
         "label": "Move panels into sunlight",
-        "benefit": "Solar input +20 (more sunlight reaches the panels)",
-        "cost": "Takes 2 more sols, Supplies −1",
+        "benefit": "Solar power +20 (more sunlight reaches the panels)",
+        "cost": "Takes 2 more days, Spare parts −1",
         "risk": "Moving equipment takes time and resources.",
         "effects": [
           {
@@ -1726,8 +1726,8 @@
       {
         "id": "m7e1b",
         "label": "Raise the solar panels",
-        "benefit": "Solar input +15 (above some nearby obstacles)",
-        "cost": "Supplies −2, Power −5",
+        "benefit": "Solar power +15 (above some nearby obstacles)",
+        "cost": "Spare parts −2, Power −5",
         "risk": "The raised structure needs extra support.",
         "effects": [
           {
@@ -1753,7 +1753,7 @@
         "id": "m7e1c",
         "label": "Keep panels where they are",
         "benefit": "Saves time and supplies now",
-        "cost": "Power −10 next sol",
+        "cost": "Power −10 next day",
         "risk": "The panels continue collecting less energy.",
         "effects": [
           {
@@ -1770,7 +1770,7 @@
       }
     ],
     "why": {
-      "text": "Near the Moon's south pole, the Sun stays close to the horizon. Hills and craters can create very long shadows that affect solar power.",
+      "text": "Near the Moon's south pole, the Sun stays close to the horizon, the line where land meets sky. Hills and craters can create very long shadows that affect solar power.",
       "sourceId": "nasa-south-pole-shadows"
     }
   },
@@ -1779,8 +1779,8 @@
     "missionId": 9,
     "title": "Lost Signal",
     "speaker": "rex",
-    "line": "Important information needs to reach Earth, but the connection is unreliable.",
-    "context": "The Moon base is having trouble communicating with Earth. The surrounding terrain is blocking part of the signal.",
+    "line": "Important information needs to reach Earth, but the connection keeps cutting out.",
+    "context": "The Moon base is having trouble communicating with Earth. The hills around it block part of the signal.",
     "urgent": false,
     "focus": "antenna",
     "choices": [
@@ -1788,7 +1788,7 @@
         "id": "m9e1a",
         "label": "Adjust the antenna",
         "benefit": "Morale +15 (a clearer line to Earth)",
-        "cost": "Power −5, takes 2 more sols",
+        "cost": "Power −5, takes 2 more days",
         "risk": "The signal may still be blocked.",
         "effects": [
           {
@@ -1814,7 +1814,7 @@
         "id": "m9e1b",
         "label": "Save messages for later",
         "benefit": "Morale +5 (important data is stored)",
-        "cost": "Takes 2 more sols",
+        "cost": "Takes 2 more days",
         "risk": "Earth receives the information late.",
         "effects": [
           {
@@ -1834,7 +1834,7 @@
       },
       {
         "id": "m9e1c",
-        "label": "Use more transmission power",
+        "label": "Use more signal power",
         "benefit": "Morale +10 (may improve a weak signal)",
         "cost": "Power −15",
         "risk": "Extra power cannot solve every signal blockage.",
@@ -1856,7 +1856,7 @@
       }
     ],
     "why": {
-      "text": "Near the lunar south pole, Earth can appear very low on the horizon or become hidden by the terrain. This makes direct communication difficult.",
+      "text": "Near the Moon's south pole, Earth can appear very low on the horizon or be hidden by hills. This makes direct communication difficult.",
       "sourceId": "nasa-lunar-comms"
     }
   },
@@ -1866,7 +1866,7 @@
     "title": "Spacesuit Check",
     "speaker": "nova",
     "line": "The spacesuit must be checked before the astronaut can leave safely.",
-    "context": "An astronaut is preparing to explore outside the base. A spacesuit inspection shows that some equipment needs attention.",
+    "context": "An astronaut is preparing to explore outside the base. A spacesuit check shows that some equipment needs attention.",
     "urgent": false,
     "focus": "habitat",
     "choices": [
@@ -1874,7 +1874,7 @@
         "id": "m12e1a",
         "label": "Replace worn equipment",
         "benefit": "Health +15 (the damaged part is repaired)",
-        "cost": "Supplies −2, takes 1 more sol",
+        "cost": "Spare parts −2, takes 1 more day",
         "risk": "Fewer spare parts remain.",
         "effects": [
           {
@@ -1900,7 +1900,7 @@
         "id": "m12e1b",
         "label": "Refill suit supplies",
         "benefit": "Health +10 (the suit's supplies are restored)",
-        "cost": "Supplies −2",
+        "cost": "Spare parts −2",
         "risk": "The original equipment problem still needs checking.",
         "effects": [
           {
@@ -1921,8 +1921,8 @@
       {
         "id": "m12e1c",
         "label": "Delay the exploration",
-        "benefit": "Health +10 (more time to inspect the suit)",
-        "cost": "Takes 2 more sols",
+        "benefit": "Health +10 (more time to check the suit)",
+        "cost": "Takes 2 more days",
         "risk": "The mission takes longer.",
         "effects": [
           {
@@ -1960,7 +1960,7 @@
         "id": "m15e1a",
         "label": "Complete an exercise session",
         "benefit": "Health +20 (protects the crew's fitness)",
-        "cost": "Takes 2 more sols, Power −5",
+        "cost": "Takes 2 more days, Power −5",
         "risk": "Less time remains for research.",
         "effects": [
           {
@@ -1986,7 +1986,7 @@
         "id": "m15e1b",
         "label": "Take shorter exercise sessions",
         "benefit": "Health +10 (some exercise, more time left)",
-        "cost": "Takes 1 more sol, Power −5",
+        "cost": "Takes 1 more day, Power −5",
         "risk": "It may not be enough if repeated too often.",
         "effects": [
           {
@@ -2032,7 +2032,7 @@
       }
     ],
     "why": {
-      "text": "Astronauts exercise regularly in space to help protect their muscles and bones. The Moon has about one-sixth of Earth's gravity, and scientists are studying how reduced gravity affects astronaut health.",
+      "text": "Astronauts exercise regularly in space to help protect their muscles and bones. The Moon has about one-sixth of Earth's gravity, and scientists are studying how weaker gravity affects astronaut health.",
       "sourceId": "nasa-fitness-risk"
     }
   },
@@ -2072,7 +2072,7 @@
         "id": "m10e1b",
         "label": "Move equipment indoors",
         "benefit": "Morale +10 (the instrument is protected)",
-        "cost": "Takes 2 more sols, Supplies −1",
+        "cost": "Takes 2 more days, Spare parts −1",
         "risk": "Outdoor research is interrupted.",
         "effects": [
           {
@@ -2098,7 +2098,7 @@
         "id": "m10e1c",
         "label": "Switch off the instrument",
         "benefit": "Power +10 (less energy used)",
-        "cost": "Takes 1 more sol",
+        "cost": "Takes 1 more day",
         "risk": "It may still become too cold without protection.",
         "effects": [
           {
@@ -2118,7 +2118,7 @@
       }
     ],
     "why": {
-      "text": "Temperatures on the Moon can become extremely low during darkness. NASA has used special heaters to protect scientific instruments on the lunar surface.",
+      "text": "Temperatures on the Moon can become extremely low during darkness. NASA has used special heaters to protect scientific instruments on the Moon's surface.",
       "sourceId": "nasa-apollo-seismic"
     }
   },
@@ -2136,7 +2136,7 @@
         "id": "m11e1a",
         "label": "Check the base sensors",
         "benefit": "Morale +10 (checks for damage)",
-        "cost": "Power −5, takes 1 more sol",
+        "cost": "Power −5, takes 1 more day",
         "risk": "Other work is delayed.",
         "effects": [
           {
@@ -2160,9 +2160,9 @@
       },
       {
         "id": "m11e1b",
-        "label": "Stop research and inspect",
+        "label": "Stop research and check",
         "benefit": "Morale +10 (more time to check the base)",
-        "cost": "Takes 2 more sols",
+        "cost": "Takes 2 more days",
         "risk": "Research activities are delayed.",
         "effects": [
           {
@@ -2220,9 +2220,9 @@
     "choices": [
       {
         "id": "m13e1a",
-        "label": "Inspect using cameras",
+        "label": "Check using cameras",
         "benefit": "Morale +5 (checks for visible damage)",
-        "cost": "Power −5, takes 1 more sol",
+        "cost": "Power −5, takes 1 more day",
         "risk": "Cameras may not show hidden damage.",
         "effects": [
           {
@@ -2247,8 +2247,8 @@
       {
         "id": "m13e1b",
         "label": "Add protective shielding",
-        "benefit": "Solar input +15 (exposed equipment is protected)",
-        "cost": "Supplies −3, takes 2 more sols",
+        "benefit": "Solar power +15 (exposed equipment is protected)",
+        "cost": "Spare parts −3, takes 2 more days",
         "risk": "Uses valuable materials.",
         "effects": [
           {
@@ -2273,8 +2273,8 @@
       {
         "id": "m13e1c",
         "label": "Move equipment indoors",
-        "benefit": "Battery reserve +10 (movable equipment is safe)",
-        "cost": "Takes 2 more sols, Supplies −1",
+        "benefit": "Battery +10 (movable equipment is safe)",
+        "cost": "Takes 2 more days, Spare parts −1",
         "risk": "Outdoor experiments must stop.",
         "effects": [
           {
@@ -2298,7 +2298,7 @@
       }
     ],
     "why": {
-      "text": "Meteoroids can strike the lunar surface and create impact craters. Moon habitats and suits must be built to withstand this.",
+      "text": "Meteoroids can strike the Moon's surface and create impact craters. Moon habitats and suits must be built to withstand this.",
       "sourceId": "nasa-lunar-meteoroids"
     }
   },
@@ -2316,7 +2316,7 @@
         "id": "m16e1a",
         "label": "Collect different rocks",
         "benefit": "Morale +15 (a wider variety of samples)",
-        "cost": "Takes 2 more sols, Supplies −2",
+        "cost": "Takes 2 more days, Spare parts −2",
         "risk": "Less time remains for other research.",
         "effects": [
           {
@@ -2342,7 +2342,7 @@
         "id": "m16e1b",
         "label": "Collect nearby rocks",
         "benefit": "Morale +10 (samples collected quickly)",
-        "cost": "Takes 1 more sol, Supplies −1",
+        "cost": "Takes 1 more day, Spare parts −1",
         "risk": "Important samples farther away may be missed.",
         "effects": [
           {
@@ -2368,7 +2368,7 @@
         "id": "m16e1c",
         "label": "Study rocks before collecting",
         "benefit": "Morale +10 (records about each rock)",
-        "cost": "Takes 2 more sols, Power −5",
+        "cost": "Takes 2 more days, Power −5",
         "risk": "Fewer samples may be collected.",
         "effects": [
           {

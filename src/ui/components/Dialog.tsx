@@ -7,6 +7,8 @@ import type { Difficulty } from '../../engine/types';
 import { difficultyOf, useGameStore } from '../../store/gameStore';
 import { DIFFICULTY_NOTE } from '../format';
 import { useSettings } from '../../store/settings';
+import { useCan3D } from '../../scene/space/webgl';
+import { TryAgain3D } from './No3D';
 import { CautionIcon, CloseIcon, CriticalIcon, GoodIcon, SoundIcon } from '../icons/Icons';
 
 export function Dialog({
@@ -40,7 +42,7 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className="w-[min(32rem,calc(100%-2rem))] rounded-panel border border-line bg-space-900 p-0 text-white shadow-panel backdrop:bg-space-950/80"
+      className="max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-panel border border-line bg-space-900 p-0 text-white shadow-panel backdrop:bg-space-950/80"
     >
       <div className="p-5 sm:p-6">
         <div className="flex items-center justify-between gap-4 border-b border-line pb-3">
@@ -86,7 +88,8 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
   const setDifficulty = useGameStore((s) => s.setDifficulty);
   const inMission = useGameStore((s) => s.screen === 'play');
   const showCredits = useGameStore((s) => s.showCredits);
-  const { muted, volume, setMuted, setVolume } = useSettings();
+  const { muted, volume, ownPace, setMuted, setVolume, setOwnPace } = useSettings();
+  const can3D = useCan3D();
   return (
     <Dialog open={open} onClose={onClose} title="Settings">
       <p className="hud-label mb-2">Difficulty</p>
@@ -111,6 +114,21 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
           />
         </label>
       </div>
+      <p className="hud-label mb-2 mt-5">Story</p>
+      <label className="flex min-h-14 cursor-pointer items-center gap-3">
+        <input type="checkbox" checked={ownPace} onChange={(e) => setOwnPace(e.target.checked)} className="h-6 w-6 shrink-0 accent-[#FFB547]" />
+        <span>
+          <b className="font-display">Read at my own pace</b>
+          <span className="block text-base text-ink-soft">Story lines wait until you press Next.</span>
+        </span>
+      </label>
+      {!can3D && (
+        <>
+          <p className="hud-label mb-2 mt-5">3D view</p>
+          <p className="mb-2 text-base text-ink-soft">This device plays without 3D.</p>
+          <TryAgain3D />
+        </>
+      )}
       <button type="button" onClick={showCredits} className="btn-secondary mt-5 w-full">
         Credits and real NASA data
       </button>

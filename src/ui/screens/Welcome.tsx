@@ -6,7 +6,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { Difficulty } from '../../engine/types';
 import { GOAL_STOPS } from '../../engine/chapters';
-import { HeroScene } from '../../scene/HeroScene';
+import { HeroScene } from '../../scene/lazy';
 import { useGameStore } from '../../store/gameStore';
 import { listCommanders } from '../../store/save';
 import { useSettings } from '../../store/settings';

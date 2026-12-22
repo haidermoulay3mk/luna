@@ -295,6 +295,8 @@ export interface FlightResult {
   flares?: number;
   /** True when the player chose autopilot. */
   autopilot: boolean;
+  /** True when the device cannot draw 3D, so there was no flight to play. It counts as clean: nobody loses a star for their computer. */
+  skipped?: boolean;
   /** Safety (0–100) at landing (LUNA_BUILD B5). Missing for older flights and autopilot. */
   safety?: number;
 }

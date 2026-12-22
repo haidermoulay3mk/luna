@@ -5,13 +5,14 @@
 // Bottom: a card for the selected place, or the next mission, with a "Fly there" button.
 import { sfx } from '../sound';
 import { useState } from 'react';
-import { CHAPTERS, ORDERS, START_PLACES, WORLD_NAME, missionById, needsFlight, placeById, placeForMission, placesOn, type Place } from '../../data/content';
+import { CHAPTERS, ORDERS, START_PLACES, WORLD_NAME, missionById, missionNumber, needsFlight, placeById, placeForMission, placesOn, type Place } from '../../data/content';
 import { STARS_PER_CHAPTER } from '../../engine/balance';
 import { isUnlocked, trackView, worldUnlocked, type WorldId } from '../../engine/campaign';
 import { isOlympusEnding } from '../../engine/scoring';
 import { GoalStrip } from '../components/GoalStrip';
 import { rankFor } from '../../engine/scoring';
-import { mapControls } from '../../scene/MoonMap';
+import { mapControls } from '../../scene/shared';
+import { useCan3D } from '../../scene/space/webgl';
 import { useGameStore } from '../../store/gameStore';
 import { useMapUi } from '../../store/mapUi';
 import { HelpDialog, SettingsDialog } from '../components/Dialog';
@@ -26,6 +27,7 @@ export function Home() {
   const switchCommander = useGameStore((s) => s.switchCommander);
   const showSystem = useGameStore((s) => s.showSystem);
   const [dialog, setDialog] = useState<'settings' | 'help' | null>(null);
+  const can3D = useCan3D();
   if (!progress) return null;
   const maxStars = chaptersOn(world).length * STARS_PER_CHAPTER;
   const stars = worldStars(progress.chapterStars, world);
@@ -46,7 +48,7 @@ export function Home() {
             {stars}/{maxStars}
           </span>
           <span className="text-sm text-ink-soft">
-            on {WORLD_NAME[world]} · {rank.label}
+            chapter stars on {WORLD_NAME[world]} · {rank.label}
           </span>
         </div>
         <SpaceWeatherChip />
@@ -70,14 +72,14 @@ export function Home() {
       <GoalStrip className="pointer-events-auto" />
       <div className="flex min-h-0 flex-1 gap-3">
         <MissionList />
-        <div className="flex-1" />
-        <ZoomButtons />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex min-h-0 flex-1 justify-end">{can3D && <ZoomButtons />}</div>
+          <PlaceCard />
+          <p className="pointer-events-auto text-center text-xs text-ink-faint">
+            {can3D && 'Drag to spin · scroll or pinch to zoom · click a place. '}Maps: NASA (LRO, Viking), public domain.
+          </p>
+        </div>
       </div>
-
-      <PlaceCard />
-      <p className="pointer-events-auto text-center text-xs text-ink-faint">
-        Drag to spin · scroll or pinch to zoom · click a place. Maps: NASA (LRO, Viking), public domain.
-      </p>
       <SettingsDialog open={dialog === 'settings'} onClose={() => setDialog(null)} />
       <HelpDialog open={dialog === 'help'} onClose={() => setDialog(null)} />
     </div>
@@ -93,8 +95,9 @@ function MissionList() {
   const order = ORDERS[world];
   const view = trackView(progress, world);
   return (
-    <nav aria-label="Missions" className="hud pointer-events-auto hidden w-[17rem] self-start overflow-y-auto p-3 lg:block">
+    <nav aria-label="Missions" className="hud pointer-events-auto card-scroll hidden max-h-full w-[17rem] shrink-0 self-start overflow-y-auto p-3 lg:block">
       <p className="hud-label">Missions on {WORLD_NAME[world]}</p>
+      <p className="mt-1 text-sm leading-tight text-ink-soft">Chapter stars: given when the chapter ends.</p>
       <ol className="mt-2 space-y-1">
         {order.map((id, index) => {
           const mission = missionById(id);
@@ -108,11 +111,12 @@ function MissionList() {
             <li key={id}>
               {chapter && (
                 <p className="mb-1 mt-3 flex items-baseline gap-2 first:mt-0">
-                  <span className="font-mono text-[11px] font-bold text-sun">{String(chapter.id).padStart(2, '0')}</span>
-                  <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase tracking-[0.08em]">{chapter.title}</span>
-                  <span className="font-mono text-[11px] text-ink-soft">
-                    {progress.chapterStars?.[String(chapter.id)] ?? 0}/{STARS_PER_CHAPTER}
-                    <span className="sr-only"> stars</span>
+                  <span className="font-mono text-[11px] font-bold text-sun">Ch. {chapter.id}</span>
+                  <span className="min-w-0 flex-1 font-display text-sm font-bold uppercase leading-tight tracking-[0.04em]">{chapter.title}</span>
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] text-ink-soft">
+                    <StarIcon filled={(progress.chapterStars?.[String(chapter.id)] ?? 0) > 0} className="text-xs text-sun" />
+                    {progress.chapterStars?.[String(chapter.id)] ?? '–'}/{STARS_PER_CHAPTER}
+                    <span className="sr-only"> chapter stars</span>
                   </span>
                 </p>
               )}
@@ -120,12 +124,12 @@ function MissionList() {
                 type="button"
                 disabled={!unlocked}
                 onClick={() => select(place.id)}
-                aria-label={`Mission ${id}: ${mission.title}, at ${place.name}. ${isNext ? 'Next up' : unlocked ? `Done, ${stars} of 3 stars` : 'Locked'}. Show on the map.`}
+                aria-label={`Mission ${missionNumber(id)}: ${mission.title}, at ${place.name}. ${isNext ? 'Next up' : unlocked ? `Done, ${stars} of 3 stars` : 'Locked'}. Show on the map.`}
                 className={`flex w-full items-center gap-2.5 rounded-btn border px-2.5 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50 ${
                   isNext ? 'border-[#FFB547]/60 bg-[#FFB547]/10' : selected === place.id ? 'border-line-strong' : 'border-transparent hover:bg-white/5'
                 }`}
               >
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-xs font-bold">{id}</span>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-xs font-bold">{missionNumber(id)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display text-sm font-bold">{mission.title}</span>
                   <span className="block truncate text-xs text-ink-faint">{isNext ? `Next · ${place.name}` : place.name}</span>
@@ -197,7 +201,7 @@ function PlaceCard() {
   const place = selected ? placeById(selected) : next ? placeForMission(next.id) : undefined;
   const missions = (place?.missions ?? []).filter((id) => isUnlocked(view, id, order));
   // The next story mission comes first.
-  missions.sort((a, b) => (a === nextId ? -1 : b === nextId ? 1 : a - b));
+  missions.sort((a, b) => (a === nextId ? -1 : b === nextId ? 1 : missionNumber(a) - missionNumber(b)));
 
   return (
     <section aria-label="Selected place" className="hud pointer-events-auto mx-auto w-full max-w-2xl p-4">

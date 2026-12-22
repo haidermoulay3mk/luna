@@ -10,14 +10,13 @@ import { STATION_HEIGHT, placesOn, type Place } from '../data/content';
 import type { WorldId } from '../engine/campaign';
 import { MOON_RADIUS, latLonToVec } from '../engine/flight';
 import { usePrefersReducedMotion } from '../ui/hooks';
-import { MeshCounter, SceneBoundary, SceneFallback } from './MoonbaseScene';
+import { mapControls, type PinStatus } from './shared';
+import { SceneBoundary } from './shell';
 import { Rocket, Station } from './space/Craft';
 import { SpaceLights, World } from './space/Moon';
 import { Sky } from './space/Sky';
-import { DPR, FpsWatch, isLowPowerDevice, useCan3D, watchContextLoss } from './space/webgl';
-
-/** How a pin is drawn: the next mission glows, finished ones are calm, landmarks are grey. */
-export type PinStatus = 'next' | 'done' | 'locked' | 'landmark' | 'station';
+import { FpsWatch, MeshCounter } from './space/tools';
+import { DPR, isLowPowerDevice, watchContextLoss } from './space/webgl';
 
 export interface MoonMapProps {
   world: WorldId;
@@ -29,9 +28,6 @@ export interface MoonMapProps {
   location?: string;
   status?: (place: Place) => PinStatus;
 }
-
-/** Commands for the zoom buttons on the home screen (set while the map is on screen). */
-export const mapControls = { zoom: (_factor: number) => {}, reset: () => {} };
 
 export const placePosition = (place: Place): Vector3 => {
   const height = place.kind === 'station' || place.kind === 'orbit' ? STATION_HEIGHT : 0.35;
@@ -46,9 +42,7 @@ const HOME_VIEWS: Record<WorldId, Vector3> = {
 };
 
 export function MoonMap(props: MoonMapProps) {
-  const webgl = useCan3D();
   const [lowPower] = useState(isLowPowerDevice);
-  if (!webgl) return <SceneFallback text="This device can't show the 3D Moon. Use the mission list instead." />;
   return (
     <SceneBoundary>
       <Canvas

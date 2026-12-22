@@ -4,23 +4,18 @@
 // drawn as a shaded circle in CSS, over the CSS stars.
 import { Canvas, useThree } from '@react-three/fiber';
 import { Suspense, useState } from 'react';
-import earthUrl from '../assets/earth-1k.jpg';
-import marsUrl from '../assets/mars-color-2k.jpg';
-import moonUrl from '../assets/moon-color-2k.jpg';
 import { usePrefersReducedMotion } from '../ui/hooks';
-import { SceneBoundary } from './MoonbaseScene';
+import { SceneBoundary } from './shell';
 import { Planet, type Body } from './space/Planet';
 import { Sky } from './space/Sky';
-import { DPR, FpsWatch, isLowPowerDevice, useCan3D, watchContextLoss } from './space/webgl';
+import { FpsWatch } from './space/tools';
+import { DPR, isLowPowerDevice, watchContextLoss } from './space/webgl';
 
 const FOV = 30;
 const DISTANCE = 6.2;
-const LITE_MAP: Record<Body, string> = { earth: earthUrl, moon: moonUrl, mars: marsUrl };
 
 export function HeroScene({ body = 'moon' }: { body?: Body }) {
-  const webgl = useCan3D();
   const [lowPower] = useState(isLowPowerDevice);
-  if (!webgl) return <LiteHero body={body} />;
   return (
     <div aria-hidden className="absolute inset-0">
     <SceneBoundary>
@@ -55,21 +50,5 @@ function HeroPlanet({ body, lowPower }: { body: Body; lowPower: boolean }) {
     <group position={[x, y, 0]}>
       <Planet body={body} radius={radius} segments={lowPower ? 48 : 64} reduced={reduced} />
     </group>
-  );
-}
-
-/** Lite mode: the NASA map as a shaded circle (no WebGL). */
-function LiteHero({ body }: { body: Body }) {
-  return (
-    <div aria-hidden className="absolute inset-0 overflow-hidden">
-      <div
-        className="absolute right-[-18vh] top-[12vh] aspect-square h-[62vh] rounded-full max-sm:right-[-25vw] max-sm:top-[-6vh] max-sm:h-auto max-sm:w-[85vw]"
-        style={{
-          backgroundImage: `radial-gradient(circle at 28% 45%, transparent 35%, rgb(5 7 13 / 0.55) 62%, rgb(5 7 13 / 0.96) 80%), url(${LITE_MAP[body]})`,
-          backgroundSize: 'cover, 200% 100%',
-          backgroundPosition: 'center, 30% center',
-        }}
-      />
-    </div>
   );
 }

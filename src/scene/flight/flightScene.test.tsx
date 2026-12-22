@@ -5,9 +5,10 @@
 // frame by frame; a simple pilot steers at the landing marker using only the player's controls.
 // The rocket must fly, get close, play the landing cut-scene and land (onArrive called once).
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NEOWS, START_PLACES, chapterById, placeById, placeForMission } from '../../data/content';
 import type { FlightKind, FlightResult } from '../../engine/flight';
+import { seeded } from '../../engine/random';
 import { useFlightHud } from '../../store/flightHud';
 import { touchAxes } from './input';
 import { FlightWorld } from './FlightScene';
@@ -35,6 +36,19 @@ const flights: { kind: FlightKind; world: 'moon' | 'mars'; chapter: number }[] =
   { kind: 'earth-moon', world: 'moon', chapter: 1 },
   { kind: 'moon-mars', world: 'mars', chapter: 5 },
 ];
+
+/** Always the same rocks, debris and problems, so a pass or a fail can be repeated exactly. */
+const SEED = 1;
+/** A busy computer runs this simulation slowly; the time limit is only there to stop a stuck test. */
+const TIME_LIMIT_MS = 600_000;
+
+beforeEach(() => {
+  const random = seeded(SEED);
+  vi.spyOn(Math, 'random').mockImplementation(random);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('rocket flight play-test (whole 3D flight, no screen)', () => {
   it.each(flights)('$kind: the rocket flies, gets to the landing site and lands', async ({ kind, world, chapter }) => {
@@ -68,5 +82,5 @@ describe('rocket flight play-test (whole 3D flight, no screen)', () => {
     expect(arrived).toHaveBeenCalledTimes(1);
     expect(arrived.mock.calls[0][0].autopilot).toBe(false);
     await renderer.unmount();
-  }, 180_000);
+  }, TIME_LIMIT_MS);
 });

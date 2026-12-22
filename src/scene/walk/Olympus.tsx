@@ -5,7 +5,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { DoubleSide, type Mesh, type MeshStandardMaterial } from 'three';
-import type { OlympusEnding } from '../../engine/scoring';
 import { CAMP_SPOTS, SUMMIT_FLAG, type Vec2 } from './layout';
 import { OLYMPUS_CENTER, heightAt } from './terrain';
 
@@ -82,9 +81,6 @@ export function MissionFlag({ raised }: { raised: number }) {
     </group>
   );
 }
-
-/** How many station modules light up for each ending tier (B2: full base / some dark / one relay light). */
-export const LIT_BY_TIER: Record<OlympusEnding, number> = { station: 5, outpost: 3, beacon: 1 };
 
 type PartKind = 'relay' | 'habitat' | 'panels' | 'greenhouse' | 'antenna';
 /** Station modules around the summit flag, on the rim (offsets: along the rim, outward). */

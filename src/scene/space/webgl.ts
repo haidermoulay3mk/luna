@@ -4,8 +4,8 @@
 // (low memory) or a scene crashes, the 3D view rebuilds itself; the game never switches to 2D and
 // never skips a walk or a flight because of it. Only a device with no WebGL at all gets the 2D
 // drawing, so the screen is never blank.
-import { useFrame, useThree, type RootState } from '@react-three/fiber';
-import { useRef } from 'react';
+// Nothing here may import three.js: every screen uses this file, also on devices that never load 3D.
+import type { RootState } from '@react-three/fiber';
 import { create } from 'zustand';
 
 let webglCache: boolean | null = null;
@@ -42,17 +42,29 @@ export function isLowMemoryDevice(): boolean {
 /** SPEC Part 8: pixel ratio capped at 1.5 (1.25 on low-memory devices). */
 export const DPR: [number, number] = [1, typeof navigator !== 'undefined' && isLowMemoryDevice() ? 1.25 : 1.5];
 
-/** True on every device that has WebGL: Luna is a 3D game and there is no 2D switch. */
+/**
+ * True on every device that has WebGL: Luna is a 3D game and there is no 2D switch.
+ * "Try 3D again" can change the answer; App.tsx listens to `checks` and draws every screen again.
+ */
 export function useCan3D(): boolean {
   return hasWebGL();
+}
+
+/** "Try 3D again": asks the browser once more (after a driver update, or graphics acceleration was switched on). */
+export function recheck3D(): boolean {
+  webglCache = null;
+  const ok = hasWebGL();
+  useGfx.setState((s) => ({ checks: s.checks + 1 }));
+  return ok;
 }
 
 /**
  * When the 3D drops, every 3D view rebuilds itself. `epoch` is the key the scenes remount on.
  * Rebuilds back off (0.4 s, 0.8 s, 1.6 s … up to 6 s) so a repeating error cannot make the screen flicker.
  */
-export const useGfx = create<{ epoch: number; restarts: number; last: number; lastError: string | null }>(() => ({
+export const useGfx = create<{ epoch: number; checks: number; restarts: number; last: number; lastError: string | null }>(() => ({
   epoch: 0,
+  checks: 0,
   restarts: 0,
   last: 0,
   lastError: null,
@@ -91,26 +103,4 @@ export function watchContextLoss({ gl }: Pick<RootState, 'gl'>): void {
     }, 2500);
     canvas.addEventListener('webglcontextrestored', () => window.clearTimeout(timer), { once: true });
   });
-}
-
-/**
- * If the 3D runs under 30 frames per second for 3 seconds, draw fewer pixels (pixel ratio 1, then
- * 0.75) instead of leaving 3D: Luna is a 3D game (Boss, 15 Nov). The first 4 seconds are ignored
- * (shaders and textures load then). Goes inside a <Canvas>.
- */
-export function FpsWatch() {
-  const setDpr = useThree((s) => s.setDpr);
-  const state = useRef({ t: 0, slow: 0, step: 0 });
-  useFrame((_, dt) => {
-    const s = state.current;
-    s.t += dt;
-    if (s.t < 4 || s.step >= 2) return;
-    s.slow = dt > 1 / 30 ? s.slow + dt : 0;
-    if (s.slow >= 3) {
-      s.step += 1;
-      s.slow = 0;
-      setDpr(s.step === 1 ? 1 : 0.75);
-    }
-  });
-  return null;
 }

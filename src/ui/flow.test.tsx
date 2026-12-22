@@ -6,7 +6,7 @@
 // autopilot); everything else is the real game UI.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ORDERS, chapterForMission, missionById } from '../data/content';
+import { ORDERS, chapterForMission, missionById, missionNumber } from '../data/content';
 
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({
@@ -45,10 +45,12 @@ function landIfFlying(): boolean {
 /** Plays one mission's briefing and card. Returns false if it was paused (a gauge hit 0 with no rescue left). */
 function playMission(id: number, key: string): boolean {
   const mission = missionById(id)!;
-  expect(screen.getByText(`Mission ${id} · Day ${mission.day} · ${mission.subtitle}`)).toBeTruthy();
-  // The chapter line: "Chapter 01 · First Light · 1 of 3"
+  // Play-order number, and one clock: days on the Moon, sols on Mars (extra days can push it past the mission's own day).
+  const eyebrow = screen.getByText(new RegExp(`^Mission ${missionNumber(id)} · ${mission.world === 'mars' ? 'Sol' : 'Day'} \\d+ · ${mission.subtitle}$`)).textContent!;
+  expect(Number(/(?:Sol|Day) (\d+)/.exec(eyebrow)![1])).toBeGreaterThanOrEqual(mission.day);
+  // The chapter line: "Chapter 1 · First Light · 1 of 3"
   const chapter = chapterForMission(id)!;
-  expect(screen.getByText(new RegExp(`Chapter 0${chapter.id} · ${chapter.title}`))).toBeTruthy();
+  expect(screen.getByText(new RegExp(`Chapter ${chapter.id} · ${chapter.title}`))).toBeTruthy();
   for (let page = 0; page < mission.briefing.length; page++) fireEvent.click(button(/^Next/));
   expect(screen.getByText(mission.challenge)).toBeTruthy();
   fireEvent.click(button(/^Start mission/));
@@ -64,7 +66,7 @@ function playMission(id: number, key: string): boolean {
   // The Why? science shows by itself inside the result card after the decision (no pop-up to close).
   expect(screen.getByRole('region', { name: 'Why?' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
-  const next = screen.queryByRole('button', { name: /^(End sol|Finish mission|Next event)/ });
+  const next = screen.queryByRole('button', { name: /^(End day|End sol|Finish mission|Next event)/ });
   if (next) fireEvent.click(next);
   return !screen.queryByText('Mission Paused');
 }
@@ -82,7 +84,7 @@ describe('first-time player flow', () => {
     const steps = ['Your base has 3 gauges', 'Every choice costs something', 'Every card has a timer', 'Your choices change the base'];
     for (const [i, title] of steps.entries()) {
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title);
-      fireEvent.click(button(i === steps.length - 1 ? 'Start Mission 1' : 'Next'));
+      fireEvent.click(button(i === steps.length - 1 ? 'Fly to the Moon' : 'Next'));
     }
 
     let flights = 0;

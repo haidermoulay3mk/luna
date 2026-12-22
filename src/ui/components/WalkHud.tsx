@@ -7,14 +7,12 @@ import { Frame } from './deck';
 
 /** The objective, the live distance and an arrow that points to it relative to the camera. */
 export function ObjectivePanel({
-  index = '00',
   title,
   line,
   x,
   z,
   className = '',
 }: {
-  index?: string;
   title: string;
   line: string;
   x: number;
@@ -41,7 +39,7 @@ export function ObjectivePanel({
     return () => cancelAnimationFrame(id);
   }, [x, z]);
   return (
-    <Frame index={index} label="Objective" className={className} bodyClassName="flex items-center gap-3 px-3 pb-3">
+    <Frame label="Objective" className={className} bodyClassName="flex items-center gap-3 px-3 pb-3">
       <svg ref={arrow} viewBox="0 0 24 24" className="h-10 w-10 shrink-0 text-sun" aria-hidden>
         <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" strokeOpacity="0.35" />
         <path d="M12 3 L18 16 L12 13 L6 16 Z" fill="currentColor" />

@@ -4,9 +4,13 @@
 // NASA's real Viking map of Mars: no AI-generated video (CLAUDE.md rule 2), nothing to download.
 import { useEffect, useRef, useState } from 'react';
 import marsUrl from '../../assets/mars-color-2k.jpg';
-import { SHOT_CAPTION, TRAILER_SECONDS, TrailerScene } from '../../scene/Trailer';
+import { TrailerScene } from '../../scene/lazy';
+import { SHOT_CAPTION, TRAILER_SECONDS } from '../../scene/shared';
 import { useCan3D } from '../../scene/space/webgl';
 import { usePrefersReducedMotion } from '../hooks';
+
+/** The longest a slow connection may hold the player on the trailer before it starts. */
+const MAX_WAIT_SECONDS = 15;
 
 /**
  * The loading screen with the 3D trailer behind it. Calls onDone when the trailer ends or is
@@ -26,8 +30,11 @@ export function LoadingTrailer({ onDone }: { onDone: () => void }) {
     finish.current();
   };
   useEffect(() => {
+    let waited = 0;
     const id = window.setInterval(() => {
       if (!can3D) clock.current += 0.1;
+      // The trailer moves the clock. If its 3D has not arrived after a while, go on without it.
+      if (clock.current === 0 && (waited += 0.1) >= MAX_WAIT_SECONDS) end();
       setT(clock.current);
       if (clock.current >= (can3D ? TRAILER_SECONDS : 4)) end();
     }, 100);

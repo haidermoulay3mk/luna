@@ -59,14 +59,15 @@ import {
 import { PROBLEM_TIMING, nextProblem, type FlightProblem, type ProblemId } from '../../engine/flightProblems';
 import { EMPTY_HUD, showToast, useFlightHud, type ObstacleLabel } from '../../store/flightHud';
 import { usePrefersReducedMotion } from '../../ui/hooks';
-import { MeshCounter, SceneBoundary } from '../MoonbaseScene';
+import { SceneBoundary } from '../shell';
 import { placePosition } from '../MoonMap';
 import { Beacon, Rocket, Station, getFoilTexture, makeRockGeometry, makeSatelliteGeometry } from '../space/Craft';
 import { SparkBurst, type SparkTrigger } from '../space/Fx';
 import { getCellTexture } from '../walk/textures';
 import { SpaceLights, World } from '../space/Moon';
 import { SUN_DIRECTION, Sky } from '../space/Sky';
-import { DPR, FpsWatch, isLowPowerDevice, watchContextLoss } from '../space/webgl';
+import { FpsWatch, MeshCounter } from '../space/tools';
+import { DPR, isLowPowerDevice, watchContextLoss } from '../space/webgl';
 import { setEngine, sfx, stopEngine } from '../../ui/sound';
 import { readInput } from './input';
 
@@ -392,7 +393,7 @@ export function FlightWorld({ world, from, to, onArrive, lowPower, flareWeight =
         if (r.problemLeft <= 0) {
           if (r.problem.flare) {
             r.flares += 1;
-            showToast('Caught in the flare. Radiation dose +5 when you land.', 'bad');
+            showToast('Caught in the flare. Radiation +5 when you land.', 'bad');
           }
           r.problem = null;
           r.nextProblemIn = PROBLEM_TIMING.gapMin + Math.random() * (PROBLEM_TIMING.gapMax - PROBLEM_TIMING.gapMin);

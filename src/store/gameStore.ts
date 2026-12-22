@@ -391,19 +391,19 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const world = worldOf(mission);
       const view = trackView(progress, world);
       if (!worldUnlocked(progress, world, ORDERS.moon) || !isUnlocked(view, id, ORDERS[world])) return;
-      // Boss: finished missions can be viewed (map and mission log) but not played again. Only the next one plays.
-      if (!isStoryRun(view, id, ORDERS[world])) return;
+      // A finished mission is a replay: it keeps the best stars and never moves the story (recordMission).
+      const story = isStoryRun(view, id, ORDERS[world]);
       const here = placeById(rocketPlace(progress, world));
       const there = placeForMission(id);
       // Arriving from space (a station or orbit): fly down first.
-      if (needsFlight(here, there)) {
+      if (story && needsFlight(here, there)) {
         set({ screen: 'flight', world, flightTarget: id, whyOpen: false });
         return;
       }
       // On the ground the rover drives the crew (for example up the camps on Olympus Mons).
-      if (here?.id !== there.id) commit(mergeTrack(progress, world, { ...view, location: there.id }));
+      if (story && here?.id !== there.id) commit(mergeTrack(progress, world, { ...view, location: there.id }));
       // Boss: a flying simulator between missions. The next mission is at another outpost: fly the hopper there.
-      if (!again && canWalk() && needsHop(id)) {
+      if (story && !again && canWalk() && needsHop(id)) {
         set({ screen: 'hop', world, flightTarget: id, whyOpen: false, rippleOpen: false });
         return;
       }

@@ -3,6 +3,7 @@
 // chip beside it. The number counts to its new value in 300 ms (instantly with reduced motion).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { signed } from '../../format';
+import { countStep, progressOf } from '../../countTo';
 import { usePrefersReducedMotion } from '../../hooks';
 
 /** Counts from the old value to the new one over `ms` milliseconds. */
@@ -20,9 +21,8 @@ export function useCountTo(value: number, ms = 300): number {
     const origin = from.current;
     let frame = 0;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
-      const eased = 1 - (1 - t) ** 3;
-      const current = origin + (value - origin) * eased;
+      const t = progressOf(now, start, ms);
+      const current = countStep(origin, value, t);
       from.current = current;
       setShown(current);
       if (t < 1) frame = window.requestAnimationFrame(tick);

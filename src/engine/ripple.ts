@@ -3,7 +3,7 @@
 // knock-on rules between them (checked every sol), and a Ripple summary of what one decision
 // changed, directly and through knock-ons. All numbers are DRAFT game rules for the team to
 // approve, not NASA facts. Pure TypeScript, no React.
-import { CARGO, DIFFICULTY, GAUGE_IDS, GAUGE_PARTS, INVERTED_PARTS } from './balance';
+import { CARGO, DIFFICULTY, GAUGE_IDS, GAUGE_PARTS, INVERTED_PARTS, SPARE_PARTS } from './balance';
 import type { Difficulty, Effect, MissionState, Parts, SubId } from './types';
 
 /** Crates this mission would load if it ended now (the same rule as chapters.ts, kept here so the reducer can use this file). */
@@ -27,10 +27,10 @@ export const FACTOR_LABEL: Record<Factor, string> = {
   food: 'Food',
   health: 'Health',
   morale: 'Morale',
-  radiation: 'Radiation dose',
+  radiation: 'Radiation',
   spareParts: 'Spare parts',
   bolt: 'BOLT',
-  sols: 'Sols',
+  sols: 'Days',
   cargo: 'Mars cargo',
 };
 
@@ -78,7 +78,7 @@ export const KNOCK_ONS: readonly KnockOnRule[] = [
     reason: 'A hungry crew gets weak and unhappy',
   },
   { id: 'oxygen', from: 'oxygen', test: (p) => p.oxygen < KNOCK_LINE, effects: [{ target: 'health', delta: -5 }], reason: 'Thin air makes the crew unwell' },
-  { id: 'radiation', from: 'radiation', test: (p) => p.radiation > DOSE_LINE, effects: [{ target: 'health', delta: -3 }], reason: 'A high radiation dose harms health' },
+  { id: 'radiation', from: 'radiation', test: (p) => p.radiation > DOSE_LINE, effects: [{ target: 'health', delta: -3 }], reason: 'High radiation harms health' },
 ];
 
 /** SPEC 4.4 "Cascades": off on Explorer, the B3 sizes on Mission, 1.5 times as big on Commander (DRAFT). */
@@ -131,6 +131,12 @@ export interface Ripple {
   /** Knock-on rules that fired on the way, with their reasons. */
   rules: KnockOnRule[];
   touched: number;
+  /** Only what the choice itself does (now or next day). */
+  choice: Partial<Record<Factor, number>>;
+  /** Everything else: daily use, side effects and rescues. */
+  daily: Partial<Record<Factor, number>>;
+  /** Days that pass after this decision. */
+  days: number;
 }
 
 /** The factors an effect list names (a gauge names all its parts; "time" names sols). */
@@ -167,7 +173,32 @@ export function rippleOf(
   const direct = changed.filter((f) => named.has(f));
   const knockOn = changed.filter((f) => !named.has(f));
   const rules = [...new Map(firedRules.map((r) => [r.id, r])).values()];
-  return { deltas, direct, knockOn, rules, touched: changed.length };
+  const choice = choiceDeltas(a, choiceEffects);
+  const daily: Partial<Record<Factor, number>> = {};
+  for (const f of FACTORS) {
+    const rest = (deltas[f] ?? 0) - (choice[f] ?? 0);
+    if (rest !== 0) daily[f] = rest;
+  }
+  return { deltas, direct, knockOn, rules, touched: changed.length, choice, daily, days: Math.max(0, after.sol - before.sol) };
+}
+
+/** What the choice alone does to each factor (a gauge effect moves all its parts; values stay 0–100). */
+function choiceDeltas(from: FactorValues, effects: readonly Effect[]): Partial<Record<Factor, number>> {
+  const now = { ...from };
+  const max = (f: Factor) => (f === 'spareParts' ? SPARE_PARTS.max : f === 'sols' ? Infinity : 100);
+  for (const e of effects) {
+    const isGauge = e.target === 'power' || e.target === 'life' || e.target === 'crew';
+    for (const f of factorsOf([e])) {
+      const change = isGauge && f === 'radiation' ? -e.delta : e.delta;
+      now[f] = Math.max(0, Math.min(max(f), now[f] + change));
+    }
+  }
+  const out: Partial<Record<Factor, number>> = {};
+  for (const f of FACTORS) {
+    const d = Math.round(now[f] - from[f]);
+    if (d !== 0) out[f] = d;
+  }
+  return out;
 }
 
 /** The lines on the Ripple map: knock-on rules, daily use, rescues and the cargo. */

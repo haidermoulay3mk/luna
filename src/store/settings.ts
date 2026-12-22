@@ -13,6 +13,12 @@ interface Settings {
   /** True when Lite mode was switched on automatically. */
   autoLite: boolean;
   liteReason: LiteReason | null;
+  /** "Read at my own pace": story lines wait for the Next button. */
+  ownPace: boolean;
+  /** The "Playing without 3D" note was read (shown once). */
+  no3DSeen: boolean;
+  setOwnPace: (ownPace: boolean) => void;
+  setNo3DSeen: (seen: boolean) => void;
   setMuted: (muted: boolean) => void;
   setVolume: (volume: number) => void;
   setLite: (lite: boolean, auto?: boolean, reason?: LiteReason) => void;
@@ -20,9 +26,11 @@ interface Settings {
 
 const KEY = 'luna.settings.v1';
 
-function load(): Pick<Settings, 'muted' | 'volume' | 'lite'> {
+type Saved = Pick<Settings, 'muted' | 'volume' | 'lite' | 'ownPace' | 'no3DSeen'>;
+
+function load(): Saved {
   // SPEC Part 9: sound starts off until the player turns it on.
-  const fallback = { muted: true, volume: 0.6, lite: false };
+  const fallback = { muted: true, volume: 0.6, lite: false, ownPace: false, no3DSeen: false };
   try {
     const raw = window.localStorage.getItem(KEY);
     // Luna is a 3D game: an old saved "Lite" choice is ignored, so every visit starts in 3D.
@@ -32,9 +40,9 @@ function load(): Pick<Settings, 'muted' | 'volume' | 'lite'> {
   }
 }
 
-function save(s: Pick<Settings, 'muted' | 'volume' | 'lite'>) {
+function save(s: Saved) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ muted: s.muted, volume: s.volume, lite: s.lite }));
+    window.localStorage.setItem(KEY, JSON.stringify({ muted: s.muted, volume: s.volume, lite: s.lite, ownPace: s.ownPace, no3DSeen: s.no3DSeen }));
   } catch {
     // Storage blocked: settings last until the page closes.
   }
@@ -50,6 +58,14 @@ export const useSettings = create<Settings>()((set, get) => ({
   },
   setVolume: (volume) => {
     set({ volume: Math.max(0, Math.min(1, volume)) });
+    save(get());
+  },
+  setOwnPace: (ownPace) => {
+    set({ ownPace });
+    save(get());
+  },
+  setNo3DSeen: (no3DSeen) => {
+    set({ no3DSeen });
     save(get());
   },
   setLite: (lite, auto = false, reason = 'slow') => {

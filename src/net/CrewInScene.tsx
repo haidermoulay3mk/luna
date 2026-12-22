@@ -11,12 +11,6 @@ import { walkLive } from '../store/walk';
 import { ROLES } from './crew';
 import { remotePositions, useParty } from './party';
 
-/** My arm-stripe colour: my crew role's colour (Power Engineer amber when playing solo). */
-export function useMyBand(): string {
-  const role = useParty((s) => s.members.find((m) => m.id === s.myId)?.role ?? 0);
-  return ROLES[role]?.band ?? ROLES[0].band;
-}
-
 export function CrewInScene() {
   const members = useParty((s) => s.members);
   const myId = useParty((s) => s.myId);

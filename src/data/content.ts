@@ -27,6 +27,16 @@ export const ORDERS: Record<WorldId, readonly number[]> = {
   moon: CHAPTERS.filter((c) => c.world === 'moon').flatMap((c) => c.missions),
   mars: CHAPTERS.filter((c) => c.world === 'mars').flatMap((c) => c.missions),
 };
+/**
+ * The mission's number in the order it is played: 1–12 on the Moon, 13–18 on Mars. Every screen shows
+ * this one. The ids in the data files (7, 15, 101…) stay inside the code.
+ */
+export function missionNumber(id: number): number {
+  const all = [...ORDERS.moon, ...ORDERS.mars];
+  const index = all.indexOf(id);
+  return index >= 0 ? index + 1 : id;
+}
+
 /** The Moon story, the first one every commander plays. */
 export const STORY_ORDER = ORDERS.moon;
 

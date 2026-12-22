@@ -49,7 +49,7 @@ export function DemoJump() {
           return (
             <section key={chapter.id} aria-label={`Chapter ${chapter.id}: ${chapter.title}`}>
               <h3 className="mb-2 flex items-baseline gap-2">
-                <span className="font-mono text-[11px] font-bold text-sun">{String(chapter.id).padStart(2, '0')}</span>
+                <span className="font-mono text-[11px] font-bold text-sun">Ch. {chapter.id}</span>
                 <span className="font-display text-base font-bold uppercase tracking-[0.08em]">{chapter.title}</span>
               </h3>
               {flies && chapter.flightIn && (

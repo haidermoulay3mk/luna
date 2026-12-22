@@ -16,7 +16,6 @@ const CRUISE_AGL = 20;
 
 /** Where the hop camera wants to look this frame (smoothed into cam.look). */
 const hopLookWant = new Vector3();
-import { create } from 'zustand';
 import type { WorldId } from '../../engine/campaign';
 import { SAFETY, didPass, type FlightResult } from '../../engine/flight';
 import {
@@ -42,13 +41,15 @@ import {
 } from '../../engine/hop';
 import type { Parts } from '../../engine/types';
 import { setEngine, sfx, stopEngine } from '../../ui/sound';
+import { initialHopHud, useHopHud, type HopPhase } from '../../store/hopHud';
 import { walkLive } from '../../store/walk';
 import { readInput, useFlightKeyboard } from '../flight/input';
-import { SceneBoundary } from '../MoonbaseScene';
+import { SceneBoundary } from '../shell';
 import { Beacon, makeRockGeometry } from '../space/Craft';
 import { SparkBurst, type SparkTrigger } from '../space/Fx';
 import { Sky } from '../space/Sky';
-import { DPR, FpsWatch, isLowPowerDevice, watchContextLoss } from '../space/webgl';
+import { FpsWatch } from '../space/tools';
+import { DPR, isLowPowerDevice, watchContextLoss } from '../space/webgl';
 import { BaseModel } from '../walk/BaseModel';
 import { Boulders, MarsSky, Terrain } from '../walk/Ground';
 import { ANTENNA, GRAVITY, HUB_RADIUS, PADS, RING, RING_MODULES, ROCKET_PAD, SITE_STRUCTURE_RADIUS, ringPosition } from '../walk/layout';
@@ -59,46 +60,6 @@ import { SunRig } from '../walk/WalkScene';
 
 // ---- HUD state (updated about 10 times a second) ----
 
-export type HopPhase = 'pad' | 'flying' | 'landed' | 'crashed';
-
-export interface HopHud {
-  phase: HopPhase;
-  distance: number;
-  /** Target bearing relative to the nose, radians (0 = straight ahead, + = to the right). */
-  bearing: number;
-  altitude: number;
-  climb: number;
-  speed: number;
-  fuel: number;
-  safety: number;
-  grazes: number;
-  crashes: number;
-  /** Seconds left to land before a solar flare dose (null = no flare warning now). */
-  flareLeft: number | null;
-  flareHit: boolean;
-  /** The nearest rock in the way: metres to it and which side it is on (null = clear). */
-  rock: { distance: number; side: 1 | -1 } | null;
-  toast: { id: number; text: string; tone: 'good' | 'bad' | 'info' } | null;
-}
-
-const initialHud = (): HopHud => ({
-  phase: 'pad',
-  distance: 0,
-  bearing: 0,
-  altitude: 0,
-  climb: 0,
-  speed: 0,
-  fuel: 100,
-  safety: SAFETY.start,
-  grazes: 0,
-  crashes: 0,
-  flareLeft: null,
-  flareHit: false,
-  rock: null,
-  toast: null,
-});
-
-export const useHopHud = create<HopHud>()(() => initialHud());
 let toastId = 0;
 const toast = (text: string, tone: 'good' | 'bad' | 'info') => useHopHud.setState({ toast: { id: ++toastId, text, tone } });
 
@@ -119,7 +80,7 @@ export function HopScene(props: HopSceneProps) {
   const [lowPower] = useState(isLowPowerDevice);
   useFlightKeyboard(true);
   useEffect(() => {
-    useHopHud.setState(initialHud());
+    useHopHud.setState(initialHopHud());
     return () => stopEngine();
   }, []);
   return (
@@ -445,7 +406,7 @@ function Flight({
       else if (flareLeft <= 0) {
         r.flareDone = true;
         tally.current = { ...tally.current, flares: 1 };
-        toast('Flare dose: the crew took radiation', 'bad');
+        toast('Solar flare: the crew took radiation', 'bad');
       }
     }
 

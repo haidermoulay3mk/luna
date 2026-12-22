@@ -59,7 +59,7 @@ export function starRules(chapter: Pick<Chapter, 'flightIn'>): string[] {
     'No gauge ever went critical (below 30)',
     'All 3 mission objectives met',
     `At least ${BONUS_FOR_STAR} bonus objectives met`,
-    chapter.flightIn ? 'Clean record: no rescue used, and a Clean flight in' : 'Clean record: no rescue used',
+    chapter.flightIn ? `Clean record: no rescue used, and a clean flight to ${chapter.flightIn === 'moon-mars' ? 'Mars' : 'the Moon'}` : 'Clean record: no rescue used',
   ];
 }
 
@@ -96,8 +96,9 @@ export function cargoCrates(state: MissionState): number {
 
 // ---- Flights ----
 
-/** A Clean flight: flown by hand and landed with Safety 80+ (no Safety yet: no rock hit). */
-export function isCleanFlight(result: Pick<FlightResult, 'autopilot' | 'hits'> & { safety?: number }): boolean {
+/** A Clean flight: flown by hand and landed with Safety 80+ (no Safety yet: no rock hit), or no flight to play at all (no 3D). */
+export function isCleanFlight(result: Pick<FlightResult, 'autopilot' | 'hits' | 'skipped' | 'safety'>): boolean {
+  if (result.skipped) return true;
   if (result.autopilot) return false;
   const safety = result.safety ?? (result.hits === 0 ? CLEAN_FLIGHT_SAFETY : 0);
   return safety >= CLEAN_FLIGHT_SAFETY;

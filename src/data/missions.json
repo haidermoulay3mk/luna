@@ -84,7 +84,7 @@
     "subtitle": "Sunlight on the Moon",
     "challenge": "Find a way to collect more solar energy.",
     "objective": "Keep Power above 40",
-    "bonusObjective": "Solar input above 60",
+    "bonusObjective": "Solar power above 60",
     "briefing": [
       {
         "speaker": "",
@@ -276,7 +276,7 @@
     "subtitle": "Travelling across the Moon",
     "challenge": "Help the rover reach its destination safely.",
     "objective": "Keep Power above 40",
-    "bonusObjective": "Keep 2 or more Supplies",
+    "bonusObjective": "Keep 2 or more Spare parts",
     "briefing": [
       {
         "speaker": "",
@@ -320,7 +320,7 @@
       },
       {
         "speaker": "",
-        "line": "A spacesuit inspection shows that some equipment needs attention."
+        "line": "A spacesuit check shows that some equipment needs attention."
       }
     ],
     "eventIds": [
@@ -352,7 +352,7 @@
     "subtitle": "Solar storm warning",
     "challenge": "Prepare a safe shelter before the storm arrives.",
     "objective": "Keep Crew above 50",
-    "bonusObjective": "Radiation dose below 20",
+    "bonusObjective": "Radiation below 20",
     "briefing": [
       {
         "speaker": "alert",
@@ -400,7 +400,7 @@
       },
       {
         "speaker": "",
-        "line": "The surrounding terrain is blocking part of the signal."
+        "line": "The hills around it block part of the signal."
       }
     ],
     "eventIds": [
@@ -484,7 +484,7 @@
       },
       {
         "speaker": "",
-        "line": "Your crew needs electricity for lighting, heating, and essential equipment."
+        "line": "Your crew needs electricity for lights, heating, and the most important equipment."
       }
     ],
     "eventIds": [
@@ -636,11 +636,11 @@
       },
       {
         "speaker": "",
-        "line": "A maintenance robot could help clear the panels, but operating it would use some of the electricity you are trying to save."
+        "line": "A repair robot could help clear the panels, but operating it would use some of the electricity you are trying to save."
       },
       {
         "speaker": "",
-        "line": "Waiting might conserve power now, but the batteries could continue to lose charge."
+        "line": "Waiting might save power now, but the batteries could continue to lose charge."
       }
     ],
     "eventIds": [
@@ -670,7 +670,7 @@
     "title": "Radiation Shelter",
     "day": 15,
     "subtitle": "Solar storm warning",
-    "challenge": "Prepare the shelter and protect the crew without exhausting the base's remaining resources.",
+    "challenge": "Prepare the shelter and protect the crew without using up the base's remaining resources.",
     "objective": "Keep Crew above 50",
     "bonusObjective": "Keep Power above 40",
     "briefing": [
@@ -684,11 +684,11 @@
       },
       {
         "speaker": "alert",
-        "line": "SOLAR STORM WARNING. High-energy particles are approaching Mars."
+        "line": "SOLAR STORM WARNING. Tiny, fast particles are approaching Mars."
       },
       {
         "speaker": "",
-        "line": "Unlike Earth, Mars does not have a global magnetic field to help shield the planet from these particles."
+        "line": "Unlike Earth, Mars has no magnetic shield around the whole planet to block these particles."
       },
       {
         "speaker": "",
@@ -726,7 +726,7 @@
     "title": "Blackout",
     "day": 15,
     "subtitle": "Final emergency",
-    "challenge": "Make the final decision in 10 seconds and keep the crew's essential systems running.",
+    "challenge": "Make the final decision in 10 seconds and keep the crew's most important systems running.",
     "objective": "Keep Life Support above 30",
     "bonusObjective": "Keep Crew above 50",
     "briefing": [
@@ -740,7 +740,7 @@
       },
       {
         "speaker": "",
-        "line": "Suddenly, the communication signal becomes unreliable. At the same time, the base's already weakened batteries reach a dangerously low level."
+        "line": "Suddenly, the communication signal keeps cutting out. At the same time, the base's already weakened batteries reach a dangerously low level."
       },
       {
         "speaker": "",
@@ -863,7 +863,7 @@
     "subtitle": "Meteorite impacts",
     "challenge": "Protect important equipment and check for damage.",
     "objective": "Keep Power above 40",
-    "bonusObjective": "Keep 2 or more Supplies",
+    "bonusObjective": "Keep 2 or more Spare parts",
     "briefing": [
       {
         "speaker": "",

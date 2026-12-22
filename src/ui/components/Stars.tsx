@@ -21,7 +21,7 @@ export function Stars({ state, mission }: { state: MissionState; mission: Missio
   }, []);
   const rows = [
     { earned: base, text: `Objective: ${mission.objective}` },
-    { earned: base && score.neverCritical, text: 'No gauge went critical' },
+    { earned: base && score.neverCritical && !score.timedOut, text: 'No gauge went critical' },
     { earned: base && score.bonusMet, text: `Bonus: ${mission.bonusObjective}` },
   ];
   return (
@@ -29,6 +29,7 @@ export function Stars({ state, mission }: { state: MissionState; mission: Missio
       <h3 className="font-display text-xl font-bold">
         {base ? 'Mission complete' : 'Objective missed'} · {score.stars} of 3 stars
       </h3>
+      {score.timedOut && base && <p className="mt-1 text-base text-ink-soft">Time ran out, so this mission can earn 1 star. Choose in time to earn more.</p>}
       <ul className="mt-2 space-y-1 text-base">
         {rows.map((row, index) => (
           <li key={row.text} className="flex items-center gap-3">
@@ -42,7 +43,7 @@ export function Stars({ state, mission }: { state: MissionState; mission: Missio
             </motion.span>
             <span>{row.text}</span>
             <span className={`ml-auto text-base font-bold ${row.earned ? 'text-sun' : 'text-ink-faint'}`}>
-              {row.earned ? 'Earned' : 'Not yet'}
+              {row.earned ? 'Earned' : score.timedOut && base ? 'Not counted' : 'Missed'}
             </span>
           </li>
         ))}

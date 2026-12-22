@@ -1,7 +1,7 @@
 // Built with help from Claude (Anthropic).
 // Stars, endings and ranks (SPEC Part 3 "Endings", Part 4.6 "Progression").
-import { ENDING, GAUGE_IDS, RANKS } from './balance';
-import { gaugesOf, gaugeState, readTarget } from './reducer';
+import { ENDING, GAUGE_IDS, RANKS, TIMEOUT_MAX_STARS } from './balance';
+import { gaugesOf, gaugeState, nextStep, readTarget } from './reducer';
 import type { Gauges, Mission, MissionState } from './types';
 
 export interface MissionScore {
@@ -12,19 +12,40 @@ export interface MissionScore {
   /** No gauge dropped into critical (below 30) during the mission. */
   neverCritical: boolean;
   bonusMet: boolean;
+  /** The timer decided a card: 1 star at most, and no bonus. */
+  timedOut: boolean;
   stars: 0 | 1 | 2 | 3;
 }
 
-/** Star 1: finish with the objective met. Star 2: no gauge ever critical. Star 3: bonus objective. */
+/**
+ * Star 1: finish with the objective met. Star 2: no gauge ever critical. Star 3: bonus objective.
+ * If the timer ran out, only star 1 can be earned: doing nothing never beats thinking.
+ */
 export function scoreMission(state: MissionState, mission: Mission): MissionScore {
   const finished = state.phase === 'complete';
   const final = gaugesOf(state.parts);
   const objectiveMet = mission.successIf.every((c) => Math.round(final[c.gauge]) >= c.min);
   const neverCritical = GAUGE_IDS.every((id) => gaugeState(state.lowest[id]) !== 'critical');
   const bonus = mission.bonusIf ?? [];
-  const bonusMet = bonus.length > 0 && bonus.every((c) => Math.round(readTarget(state, c.target)) >= c.min);
-  const stars = finished && objectiveMet ? 1 + Number(neverCritical) + Number(bonusMet) : 0;
-  return { finished, objectiveMet, neverCritical, bonusMet, stars: stars as MissionScore['stars'] };
+  const timedOut = state.timedOut === true;
+  const bonusMet = !timedOut && bonus.length > 0 && bonus.every((c) => Math.round(readTarget(state, c.target)) >= c.min);
+  const earned = finished && objectiveMet ? 1 + Number(neverCritical) + Number(bonusMet) : 0;
+  const stars = timedOut ? Math.min(TIMEOUT_MAX_STARS, earned) : earned;
+  return { finished, objectiveMet, neverCritical, bonusMet, timedOut, stars: stars as MissionScore['stars'] };
+}
+
+/** What the result card says about a decision. */
+export type Verdict = 'good' | 'risky' | 'missed' | 'timeout';
+
+/**
+ * The verdict on the decision just made. The days it leads to are counted first (nextStep has no
+ * randomness), so "Good call" can never turn into a missed objective when the day ends.
+ */
+export function verdictOf(state: MissionState, mission: Mission): Verdict {
+  if (state.timedOut) return 'timeout';
+  const end = state.phase === 'outcome' ? nextStep(state, mission).state : state;
+  if (end.phase !== 'paused' && scoreMission(end, mission).objectiveMet) return 'good';
+  return state.phase === 'outcome' ? 'risky' : 'missed';
 }
 
 /** LUNA_BUILD B2: "First Light on Olympus", by total stars: Olympus Station, Outpost, or Beacon. */

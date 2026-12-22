@@ -4,7 +4,8 @@
 import type { ReactNode } from 'react';
 import { ORDERS, START_PLACES, type Place } from '../../data/content';
 import { isUnlocked, trackView } from '../../engine/campaign';
-import { MoonMap, type PinStatus } from '../../scene/MoonMap';
+import { MoonMap } from '../../scene/lazy';
+import type { PinStatus } from '../../scene/shared';
 import { useGameStore } from '../../store/gameStore';
 import { useMapUi } from '../../store/mapUi';
 

@@ -12,7 +12,6 @@ import { rankFor } from '../../engine/scoring';
 import { useGameStore } from '../../store/gameStore';
 import { Frame, PrimaryButton, Timeline, stopsFrom } from '../components/deck';
 import { MissionPatch } from '../components/MissionPatch';
-import { WhyContent } from '../components/WhyPanel';
 import { usePrefersReducedMotion } from '../hooks';
 import { sfx } from '../sound';
 import { StarIcon } from '../icons/Icons';
@@ -79,7 +78,7 @@ export function ChapterComplete() {
 
   return (
     <div className="flex min-h-full flex-col gap-3 pb-14 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,30rem)] lg:items-start lg:gap-5 lg:pb-3">
-      <Frame index={String(chapter.id).padStart(2, '0')} label="Chapter complete" className="pointer-events-auto" bodyClassName="flex flex-col items-center p-5 text-center">
+      <Frame label="Chapter complete" className="pointer-events-auto" bodyClassName="flex flex-col items-center p-5 text-center">
         <h1 className="font-title text-2xl uppercase tracking-[0.08em] lg:text-3xl">{chapter.title}</h1>
         {/* Stars stamp in one by one, out of 5. */}
         <p className="mt-3 flex gap-1.5" aria-label={`${score.stars} of ${STARS_PER_CHAPTER} stars`}>
@@ -115,7 +114,7 @@ export function ChapterComplete() {
       </Frame>
 
       <div className="pointer-events-auto flex flex-col gap-3">
-        <Step show={shown('cargo')} index="02" label={chapter.world === 'moon' ? 'Mars cargo' : 'Cargo from the Moon'}>
+        <Step show={shown('cargo')} label={chapter.world === 'moon' ? 'Mars cargo' : 'Cargo from the Moon'}>
           {chapter.world === 'moon' ? (
             <>
               <p className="text-base">
@@ -130,10 +129,10 @@ export function ChapterComplete() {
             </p>
           )}
         </Step>
-        <Step show={shown('track')} index="03" label="Goal track">
+        <Step show={shown('track')} label="Goal track">
           <Timeline label="Chapters" stops={stopsFrom(CHAPTERS.map((c) => c.title), shown('track') ? index + 1 : index)} />
         </Step>
-        <Step show={shown('rank')} index="04" label="Rank">
+        <Step show={shown('rank')} label="Rank">
           <p className="flex items-baseline gap-3">
             <span className="font-display text-2xl font-bold">{rankNow.label}</span>
             {promoted && <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-sun">▲ Promoted</span>}
@@ -143,11 +142,10 @@ export function ChapterComplete() {
           </p>
         </Step>
         {cardEvent && (
-          <Step show={shown('card')} index="05" label="Science card unlocked">
+          <Step show={shown('card')} label="Science card unlocked">
+            {/* The player just read this science on the result card, so here it is only named. */}
             <p className="font-display text-lg font-bold">{cardEvent.title}</p>
-            <div className="mt-1 text-base">
-              <WhyContent event={cardEvent} />
-            </div>
+            <p className="mt-1 text-base text-ink-soft">Read it again any time in your Mission log.</p>
           </Step>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -166,10 +164,10 @@ export function ChapterComplete() {
   );
 }
 
-function Step({ show, index, label, children }: { show: boolean; index: string; label: string; children: ReactNode }) {
+function Step({ show, label, children }: { show: boolean; label: string; children: ReactNode }) {
   if (!show) return null;
   return (
-    <Frame index={index} label={label} bodyClassName="p-3">
+    <Frame label={label} bodyClassName="p-3">
       {children}
     </Frame>
   );

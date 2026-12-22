@@ -36,9 +36,9 @@ export function GoalStrip({ className = '' }: { className?: string }) {
   if (!progress) return null;
   const stop = goalStop(progress, ORDERS.moon.length, START_PLACES);
   return (
-    <div className={`hud plain flex items-center gap-4 px-3 py-1.5 ${className}`}>
-      <p className="hidden max-w-[13rem] font-mono text-[11px] uppercase leading-tight tracking-[0.12em] text-ink-soft xl:block">{GOAL_LINE}</p>
-      <Timeline label="Goal track" stops={stopsFrom(GOAL_STOPS, stop)} className="min-w-0 flex-1" />
+    <div className={`hud plain flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 sm:flex-nowrap ${className}`}>
+      <p className="hidden max-w-[17rem] text-sm leading-tight text-ink-soft xl:block">{GOAL_LINE}</p>
+      <Timeline label="Goal track" stops={stopsFrom(GOAL_STOPS, stop)} className="min-w-0 flex-1 basis-full sm:basis-0" />
       <CargoMeter crates={progress.cargo ?? 0} className="shrink-0" />
     </div>
   );

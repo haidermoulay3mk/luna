@@ -19,6 +19,7 @@ import {
 import { randInt, type Rng } from './random';
 import { KNOCK_LINE, TIRED_RISK_BONUS, activeKnockOns } from './ripple';
 import type {
+  Choice,
   ChoiceOutcome,
   Difficulty,
   Effect,
@@ -234,7 +235,7 @@ export function applyChoice(
   }
 
   const text = `${event.title}: ${choice.label}${timedOut ? ' (time ran out)' : ''}`;
-  next = trackLowest({ ...next, log: [...next.log, { sol: state.sol, text }] });
+  next = trackLowest({ ...next, log: [...next.log, { sol: state.sol, text }], ...(timedOut ? { timedOut } : {}) });
   const settled = settle(next);
   next = settled.state.phase === 'paused' ? settled.state : { ...settled.state, phase: 'outcome' };
 
@@ -266,6 +267,56 @@ export function cardSeconds(difficulty: Difficulty, event: Pick<GameEvent, 'spac
 
 /** The choice played when time runs out: the card's own default, or its first choice (the team's convention, M14). */
 export const defaultChoiceOf = (event: GameEvent): string => event.defaultChoiceId ?? event.choices[0].id;
+
+/** A gauge change to show on a choice card, for example "Crew +3". */
+export type GaugeDelta = { gauge: GaugeId; delta: number };
+
+export interface ChoicePreview {
+  /** What the good effects do to the 3 gauges, when they name a part ("Health +10 → Crew +3"). */
+  gain: GaugeDelta[];
+  /** The same for the costs. */
+  cost: GaugeDelta[];
+  /** Extra days this choice takes, and what the base uses up in them. */
+  extraDays: number;
+  extraUse: GaugeDelta[];
+}
+
+const gaugeDeltas = (before: Parts, after: Parts, only: ReadonlySet<GaugeId>): GaugeDelta[] => {
+  const a = gaugesOf(before);
+  const b = gaugesOf(after);
+  return GAUGE_IDS.filter((g) => only.has(g))
+    .map((gauge) => ({ gauge, delta: Math.round(b[gauge]) - Math.round(a[gauge]) }))
+    .filter((d) => d.delta !== 0);
+};
+
+/** The gauges whose parts (not the gauge itself) these effects change. */
+function gaugesOfParts(effects: readonly Effect[]): Set<GaugeId> {
+  return new Set(GAUGE_IDS.filter((g) => effects.some((e) => (GAUGE_PARTS[g] as readonly EffectTarget[]).includes(e.target))));
+}
+
+/**
+ * The honest small print for a choice card, worked out from the base as it is now: parts turned
+ * into gauges, and the real cost of extra days (daily use plus any side effects).
+ */
+export function previewChoice(state: MissionState, choice: Choice, mission: Mission): ChoicePreview {
+  const impact = (effects: readonly Effect[]) => {
+    const after = effects.reduce((s, e) => applyEffectNow(s, e), state);
+    return gaugeDeltas(state.parts, after.parts, gaugesOfParts(effects));
+  };
+  const extraDays = choice.effects.reduce((sum, e) => sum + (e.target === 'time' ? e.delta : 0), 0);
+  // The base after this choice, with the mission's own days only, then with the extra days too.
+  const chosen = choice.effects.filter((e) => e.target !== 'time' && !e.delaySols).reduce((s, e) => applyEffectNow(s, e), state);
+  let base: MissionState = { ...chosen, pending: [] };
+  for (let i = 0; i < solsAfterEvent(mission, state.eventIndex); i++) base = advanceSol(base).state;
+  let late = base;
+  for (let i = 0; i < extraDays; i++) late = advanceSol(late).state;
+  return {
+    gain: impact(choice.effects.filter(isBenefit)),
+    cost: impact(choice.effects.filter((e) => isCost(e) && e.target !== 'time')),
+    extraDays,
+    extraUse: extraDays > 0 ? gaugeDeltas(base.parts, late.parts, new Set(GAUGE_IDS)) : [],
+  };
+}
 
 /** The timer ran out: play the event's default choice and say why. */
 export function applyTimeout(state: MissionState, event: GameEvent, { rng }: { rng: Rng }) {

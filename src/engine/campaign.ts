@@ -3,11 +3,11 @@
 // carries over from one story mission to the next ("every earlier decision has brought you
 // to this moment"), and the last one leads to one of the four endings. Replaying a finished
 // mission starts from a fresh base and can only raise its stars.
-import { CARGO_START, INVERTED_PARTS, RESUPPLY, SUB_IDS } from './balance';
+import { CARGO_START, GAUGE_PARTS, INVERTED_PARTS, REFILL_ABOVE_TARGET, RESUPPLY, SUB_IDS } from './balance';
 import type { Rng } from './random';
-import { applyEffectNow, checkEnd, createMissionState, gaugesOf, settle } from './reducer';
+import { applyEffectNow, checkEnd, createMissionState, gaugesOf, partScore, settle } from './reducer';
 import { scoreMission, type EndingId } from './scoring';
-import type { Difficulty, Effect, Mission, MissionState, Parts } from './types';
+import type { Difficulty, Effect, GaugeId, Gauges, Mission, MissionState, Parts } from './types';
 
 export interface Carry {
   parts: Parts;
@@ -133,7 +133,8 @@ export function isStoryRun(progress: Progress, missionId: number, order: readonl
 
 /**
  * A story run continues from the carried-over base; a replay starts fresh (gauges 70–85).
- * `arrival` holds what the flight there did (rock-hit repairs, astronauts picked up).
+ * `arrival` holds what the flight there did (rock-hit repairs, astronauts picked up). Last comes the
+ * supply drop for the gauges the objective needs.
  */
 export function startMission(
   progress: Progress,
@@ -143,11 +144,48 @@ export function startMission(
   arrival: readonly Effect[] = [],
 ): MissionState {
   const state = carried(progress, mission, order, rng);
-  if (arrival.length === 0) return state;
+  if (arrival.length === 0) return supplyDrop(state, mission);
   let next = state;
   for (const effect of arrival) next = applyEffectNow(next, effect);
   // A flight can never empty a gauge: settle() rescues it like any other change.
-  return { ...settle(next).state, lowest: gaugesOf(next.parts) };
+  return supplyDrop({ ...settle(next).state, lowest: gaugesOf(next.parts) }, mission);
+}
+
+/** Lifts one gauge to `target` by filling its lowest parts first (nothing is ever taken away). */
+function liftGauge(parts: Parts, gauge: GaugeId, target: number): Parts {
+  const subs = [...GAUGE_PARTS[gauge]].sort((a, b) => partScore(a, parts[a]) - partScore(b, parts[b]));
+  const scores = subs.map((sub) => partScore(sub, parts[sub]));
+  let missing = target * subs.length - scores.reduce((sum, s) => sum + s, 0);
+  if (missing <= 0) return parts;
+  // Raise the lowest parts together until they reach the next one up, and so on.
+  for (let n = 1; n <= subs.length && missing > 1e-9; n++) {
+    const ceiling = n < subs.length ? scores[n] : 100;
+    const step = Math.min(ceiling - scores[0], missing / n);
+    for (let i = 0; i < n; i++) scores[i] += step;
+    missing -= step * n;
+  }
+  const next = { ...parts };
+  subs.forEach((sub, i) => (next[sub] = partScore(sub, scores[i])));
+  return next;
+}
+
+/**
+ * The small refill before each mission (Boss, 22 Dec): only the gauges the objective needs, to
+ * REFILL_ABOVE_TARGET points above their target. `refill` remembers what was added, to show it.
+ */
+export function supplyDrop(state: MissionState, mission: Mission): MissionState {
+  if (state.phase === 'paused') return state;
+  const before = gaugesOf(state.parts);
+  let parts = state.parts;
+  const refill: Partial<Gauges> = {};
+  for (const { gauge, min } of mission.successIf) {
+    const target = Math.min(100, min + REFILL_ABOVE_TARGET);
+    if (Math.round(before[gauge]) >= target) continue;
+    parts = liftGauge(parts, gauge, target);
+    refill[gauge] = target - Math.round(before[gauge]);
+  }
+  if (Object.keys(refill).length === 0) return state;
+  return { ...state, parts, lowest: gaugesOf(parts), refill };
 }
 
 /** LUNA_BUILD B2: the Mars Cargo sets every starting gauge on Mars (28+ crates → 85, 20–27 → 75, under 20 → 65). */

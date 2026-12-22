@@ -74,6 +74,12 @@
   .lite .glass {
     @apply bg-space-900/95 backdrop-blur-none;
   }
+  /* A long card scrolls inside itself. The slim bar shows there is more to read. */
+  .card-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.35) transparent;
+    overscroll-behavior: contain;
+  }
   /* Kept for older markup: the event card is a glass frame. */
   .event-card {
     @apply panel glass;

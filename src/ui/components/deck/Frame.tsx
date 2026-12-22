@@ -1,14 +1,12 @@
 // Built with help from Claude (Anthropic).
 // Frame (LUNA_BUILD A2.3): the instrument panel every screen is built from. Panel colour at
 // 80 %, 1 px line border, four 10 px corner brackets (SVG, they draw in), and a header row:
-// index number in mono accent ("01"), a mono uppercase label, an optional right slot.
+// a mono uppercase label and an optional right slot.
 // `glass` adds blur: at most 2 glass frames on screen, and never in Lite mode.
 import type { CSSProperties, ElementType, ReactNode } from 'react';
 import { useSettings } from '../../../store/settings';
 
 export interface FrameProps {
-  /** "01", "02"… shown in mono accent before the label. */
-  index?: number | string;
   label?: string;
   /** Anything on the right of the header row (a DataTag, a count, a button). */
   right?: ReactNode;
@@ -22,10 +20,10 @@ export interface FrameProps {
   children?: ReactNode;
 }
 
-export function Frame({ index, label, right, glass = false, order = 0, as: Tag = 'section', className = '', bodyClassName = '', children, ...rest }: FrameProps) {
+export function Frame({ label, right, glass = false, order = 0, as: Tag = 'section', className = '', bodyClassName = '', children, ...rest }: FrameProps) {
   const lite = useSettings((s) => s.lite);
   const blur = glass && !lite;
-  const header = index !== undefined || label || right;
+  const header = label || right;
   return (
     <Tag
       aria-label={rest['aria-label'] ?? label}
@@ -35,7 +33,6 @@ export function Frame({ index, label, right, glass = false, order = 0, as: Tag =
       <Brackets order={order} />
       {header && (
         <header className="flex items-center gap-2 border-b border-line px-3 py-2">
-          {index !== undefined && <span className="font-mono text-[11px] font-bold text-sun">{String(index).padStart(2, '0')}</span>}
           {label && <span className="hud-label truncate">{label}</span>}
           {right && <span className="ml-auto flex shrink-0 items-center gap-2">{right}</span>}
         </header>

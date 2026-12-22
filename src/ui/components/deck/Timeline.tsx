@@ -32,7 +32,7 @@ export function Timeline({ stops, label, compact = false, className = '' }: { st
             <Dot state={stop.state} />
             {!compact && (
               <span
-                className={`mt-1.5 max-w-full truncate px-1 font-mono text-[11px] uppercase tracking-[0.12em] ${
+                className={`mt-1.5 max-w-full px-0.5 font-mono text-[11px] uppercase leading-tight tracking-[0.04em] ${
                   stop.state === 'current' ? 'font-bold text-sun' : stop.state === 'done' ? 'text-ink-soft' : 'text-ink-faint'
                 }`}
               >

@@ -12,7 +12,9 @@ import { MAX_STARS, totalChapterStars } from '../../engine/chapters';
 import { GoalStrip } from '../components/GoalStrip';
 import { chaptersOn, worldStars } from './Home';
 import { rankFor } from '../../engine/scoring';
-import { PLANETS, STATUS_TEXT, SolarSystem, systemControls, type Planet, type PlanetStatus } from '../../scene/SolarSystem';
+import { SolarSystem } from '../../scene/lazy';
+import { PLANETS, STATUS_TEXT, systemControls, type Planet, type PlanetStatus } from '../../scene/shared';
+import { useCan3D } from '../../scene/space/webgl';
 import { useGameStore } from '../../store/gameStore';
 import { HelpDialog, SettingsDialog } from '../components/Dialog';
 import { MissionLogButton } from '../components/MissionLog';
@@ -26,6 +28,7 @@ export function System() {
   const progress = useGameStore((s) => s.progress);
   const switchCommander = useGameStore((s) => s.switchCommander);
   const showCredits = useGameStore((s) => s.showCredits);
+  const can3D = useCan3D();
   const [selected, setSelected] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'settings' | 'help' | null>(null);
   if (!progress) return null;
@@ -57,7 +60,7 @@ export function System() {
             <span className="hud-value">
               {stars}/{ALL_STARS}
             </span>
-            <span className="text-sm text-ink-soft">· {rankFor(stars, ALL_STARS).label}</span>
+            <span className="text-sm text-ink-soft">chapter stars · {rankFor(stars, ALL_STARS).label}</span>
           </div>
           <SpaceWeatherChip />
           <div className="ml-auto flex items-center gap-2">
@@ -85,7 +88,7 @@ export function System() {
             <WorldCard world="mars" onShow={() => setSelected('mars')} />
           </nav>
           <div className="flex-1" />
-          <div className="pointer-events-auto flex flex-col gap-2 self-center">
+          {can3D && <div className="pointer-events-auto flex flex-col gap-2 self-center">
             <IconButton label="Zoom in" onClick={() => systemControls.zoom(0.7)}>
               <PlusIcon />
             </IconButton>
@@ -101,13 +104,13 @@ export function System() {
             >
               <MapIcon />
             </IconButton>
-          </div>
+          </div>}
         </div>
 
         {planet && <PlanetCard planet={planet} status={status(planet)} onClose={() => setSelected(null)} />}
         <p className="pointer-events-auto text-center text-xs text-ink-faint">
-          Drag to turn · scroll or pinch to zoom · click a planet. Sizes and distances are not to scale; orbit speeds keep the real
-          ratios. Maps of Earth, the Moon, Mars and Jupiter: NASA, public domain.
+          {can3D && 'Drag to turn · scroll or pinch to zoom · click a planet. Sizes and distances are not to scale; orbit speeds keep the real ratios. '}
+          Maps of Earth, the Moon, Mars and Jupiter: NASA, public domain.
         </p>
       </div>
       <SettingsDialog open={dialog === 'settings'} onClose={() => setDialog(null)} />

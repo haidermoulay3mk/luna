@@ -10,7 +10,7 @@ import { NEOWS, START_PLACES, chapterForMission, missionById, placeById, placeFo
 import { trackView } from '../../engine/campaign';
 import { FLIGHT_EFFECTS, FLIGHT_PHASES, FLIGHT_PHASE_LABEL, SAFETY, type FlightKind, type ShipInput } from '../../engine/flight';
 import { FLARE_WEIGHT } from '../../engine/spaceWeather';
-import { FlightScene } from '../../scene/flight/FlightScene';
+import { FlightScene } from '../../scene/lazy';
 import { touchAxes, useFlightKeyboard } from '../../scene/flight/input';
 import { useCan3D } from '../../scene/space/webgl';
 import { useFlightHud } from '../../store/flightHud';
@@ -62,7 +62,7 @@ export function Flight() {
 
   const autopilot = () => {
     const { hits, astronauts } = useFlightHud.getState();
-    arrive({ hits: webgl ? hits : 0, astronauts: webgl ? astronauts : 0, autopilot: true });
+    arrive({ hits: webgl ? hits : 0, astronauts: webgl ? astronauts : 0, autopilot: true, skipped: !webgl });
   };
 
   return (
@@ -95,7 +95,7 @@ export function Flight() {
           <FlightHud to={to.name} touch={touch} hasStation={world === 'moon'} kind={kind} />
         ) : (
           <div className="hud pointer-events-auto m-auto max-w-md p-6 text-center">
-            <p className="text-lg">This device can't show the 3D flight.</p>
+            <p className="text-lg">This device can't show the 3D flight. The autopilot lands for you, and it counts as a clean flight.</p>
             <button type="button" onClick={autopilot} className="btn-primary mt-4">
               Continue to the base
             </button>
@@ -232,7 +232,7 @@ function CommsPanel() {
   if (!problem) return null;
   const share = Math.max(0, Math.min(1, problem.left / problem.seconds));
   return (
-    <Frame key={problem.id} glass label={`Mission Control · ${problem.from}`} index="MC" aria-label={`${problem.from}: ${problem.title}`} bodyClassName="p-3">
+    <Frame key={problem.id} glass label={`Mission Control · ${problem.from}`} aria-label={`${problem.from}: ${problem.title}`} bodyClassName="p-3">
       <p role="status" className="font-display text-lg font-bold">
         {problem.title}
       </p>

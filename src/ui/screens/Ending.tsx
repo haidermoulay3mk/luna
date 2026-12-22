@@ -59,7 +59,7 @@ export function Ending() {
 
   return (
     <div className="flex min-h-full flex-col justify-end gap-3 pb-14 lg:max-w-[40rem] lg:justify-center lg:pb-3">
-      <Frame index="06" label="First light on Olympus" className="pointer-events-auto" bodyClassName="p-5">
+      <Frame label="First light on Olympus" className="pointer-events-auto" bodyClassName="p-5">
         <h1 className="font-title text-3xl uppercase tracking-[0.08em] lg:text-4xl">{ending.title}</h1>
         <p className="mt-3 text-xl">{ending.text}</p>
         <Station lit={ending.lit} />
@@ -79,7 +79,7 @@ export function Ending() {
         </div>
       </Frame>
 
-      <Frame index="07" label="Mission recap" className="pointer-events-auto" bodyClassName="grid gap-4 p-4 sm:grid-cols-2" order={1}>
+      <Frame label="Mission recap" className="pointer-events-auto" bodyClassName="grid gap-4 p-4 sm:grid-cols-2" order={1}>
         <div>
           <p className="hud-label">Stars</p>
           <p className="mt-1 flex items-baseline gap-2">
@@ -91,7 +91,7 @@ export function Ending() {
               const got = progress.chapterStars?.[String(c.id)] ?? 0;
               return (
                 <li key={c.id} className="flex items-center gap-2 text-base">
-                  <span className="font-mono text-xs text-ink-faint">{String(c.id).padStart(2, '0')}</span>
+                  <span className="font-mono text-xs text-ink-faint">{c.id}</span>
                   <span className="min-w-0 flex-1 truncate">{chapterById(c.id)?.title}</span>
                   <span className="flex items-center gap-1 font-mono text-sm">
                     <StarIcon filled={got > 0} className={got > 0 ? 'text-sun' : 'text-ink-faint'} />

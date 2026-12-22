@@ -24,16 +24,16 @@ export const GAUGE_LABEL: Record<GaugeId, string> = {
 
 export const TARGET_LABEL: Record<EffectTarget, string> = {
   ...GAUGE_LABEL,
-  solar: 'Solar input',
-  battery: 'Battery reserve',
+  solar: 'Solar power',
+  battery: 'Battery',
   oxygen: 'Oxygen',
   water: 'Water',
   food: 'Food',
   health: 'Health',
   morale: 'Morale',
-  radiation: 'Radiation dose',
+  radiation: 'Radiation',
   // The team's sheet calls these "Supplies" (the README's spare parts).
-  spareParts: 'Supplies',
+  spareParts: 'Spare parts',
   bolt: 'BOLT',
   progress: 'Mission progress',
   time: 'Time',
@@ -79,6 +79,12 @@ export interface DifficultyConfig {
  * every part back to at least `minScore`, and at least `spareParts` spare parts and `bolt` BOLT.
  */
 export const RESUPPLY = { minScore: 45, spareParts: 1, bolt: 50 } as const;
+
+/**
+ * Supply drop at the start of every mission (Boss, 22 Dec): each gauge the objective needs is lifted
+ * to this many points above its target, so no mission is already failed before the first choice.
+ */
+export const REFILL_ABOVE_TARGET = 20;
 
 /** LUNA_BUILD B4: every card has the difficulty's timer; storm cards (linked to space weather) get this many seconds. */
 export const STORM_SECONDS = 10;
@@ -135,7 +141,9 @@ export const RESCUE: { restoreTo: number; cost: readonly Effect[]; message: Reco
   },
 };
 
-export const TIMEOUT_MESSAGE = 'Time ran out, so the crew followed the standard plan.';
+export const TIMEOUT_MESSAGE = 'Time ran out, so the crew picked the safe default.';
+/** A mission decided by the timer earns this many stars at most (the objective star). Boss, 22 Dec. */
+export const TIMEOUT_MAX_STARS = 1;
 
 /** Ending score = gaugeWeight × average final gauge + starWeight × share of stars earned (0–100). */
 export const ENDING = { gaugeWeight: 0.6, starWeight: 0.4, complete: 70, bumpy: 50 } as const;
